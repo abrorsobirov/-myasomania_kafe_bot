@@ -1,26 +1,17 @@
+const FLAME =
+  'M118 6 C150 70 214 104 206 200 C200 268 158 304 104 304 C48 304 8 266 8 206 C8 150 44 124 56 78 C72 106 78 126 92 138 C84 96 92 48 118 6 Z M112 128 C128 176 172 196 160 254 C154 282 134 296 112 300 C132 270 134 238 120 212 C110 238 92 254 70 262 C82 226 104 186 112 128 Z';
+
 export function Emblem({ size = 40 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <svg width={size} height={size} viewBox="-20 -6 254 330" aria-hidden="true">
       <defs>
-        <linearGradient id="fl-o" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f6d08f" />
-          <stop offset=".55" stopColor="#d98b45" />
-          <stop offset="1" stopColor="#9b2a35" />
-        </linearGradient>
-        <linearGradient id="fl-i" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff1cf" />
-          <stop offset="1" stopColor="#f0b25e" />
+        <linearGradient id="mm-fl" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e2402e" />
+          <stop offset=".45" stopColor="#f2622a" />
+          <stop offset="1" stopColor="#f8a332" />
         </linearGradient>
       </defs>
-      <path
-        d="M32 4c4.2 10.5 16 16.6 14.2 33.4C45.2 47.6 39 54 32 54c-8.6 0-15.4-6.2-15.4-15 0-8 5-12 7.4-19.2 2.6 4.8 3.8 7.6 6.2 8.9C29.8 20.2 28.6 12.8 32 4Z"
-        fill="url(#fl-o)"
-      />
-      <path
-        d="M33.2 27.5c3 6.2 8 8.8 7 16.2-.6 4.6-4 7.6-8.2 7.6-4.4 0-7.6-3.2-7.6-7.4 0-4 2.8-6.2 4-10 1.6 2.6 2.8 3.2 4 3.2.6-3 .2-5.6.8-9.6Z"
-        fill="url(#fl-i)"
-      />
-      <path d="M6 60c8-5 17-7.6 26-7.6S50 55 58 60" fill="none" stroke="#d9a86c" strokeWidth="2.2" strokeLinecap="round" />
+      <path d={FLAME} fill="url(#mm-fl)" fillRule="evenodd" />
     </svg>
   );
 }
