@@ -49,16 +49,7 @@ export default function SuccessPage() {
         <p className="muted">{t('thanksHint')}</p>
       </div>
 
-      {order.payment === 'sbp' && order.needsWeigh && (
-        <section className="sbp-card">
-          <h3>
-            <Icon.clock size={20} /> {t('weighFirst')}
-          </h3>
-          <p className="muted">{t('weighFirstHint')}</p>
-        </section>
-      )}
-
-      {order.payment === 'sbp' && !order.needsWeigh && (
+      {order.payment === 'sbp' && (
         <section className="sbp-card">
           <h3>
             <Icon.sbp size={20} /> {t('payBySbp')}

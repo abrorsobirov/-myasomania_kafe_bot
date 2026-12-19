@@ -114,7 +114,7 @@ export default handle(async (req, res) => {
     total: subtotal + deliveryFee,
     needsWeigh: items.some((i) => i.unit === 'g100'),
     weighed: false,
-    // for SBP with weight dishes the customer pays after the exact amount is confirmed
+    // set by staff with "paid"; used to show extra payment or refund after weighing
     paidTotal: null,
     messages: [],
     history: [{ status: 'new', at: new Date().toISOString() }],

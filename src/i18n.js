@@ -6,8 +6,6 @@ export const LANGS = [
 
 const T = {
   ru: {
-    weighFirst: 'Оплата после взвешивания',
-    weighFirstHint: 'В заказе есть блюда на развес. Мы взвесим их и пришлём в этот чат точную сумму и номер для оплаты по СБП. Пока ничего переводить не нужно.',
     subtitle: 'кафе-бистро',
     halal: 'Халяль',
     openUntil: 'Открыто до {t}',
@@ -98,8 +96,6 @@ const T = {
     loadError: 'Не удалось загрузить меню',
   },
   uz: {
-    weighFirst: "Tortilgandan keyin to'lov",
-    weighFirstHint: "Buyurtmada tortib sotiladigan taomlar bor. Ularni tortib, shu chatga aniq summa va SBP raqamini yuboramiz. Hozircha hech narsa o'tkazmang.",
     subtitle: 'kafe-bistro',
     halal: 'Halol',
     openUntil: '{t} gacha ochiq',
@@ -190,8 +186,6 @@ const T = {
     loadError: 'Menyuni yuklab bo‘lmadi',
   },
   en: {
-    weighFirst: 'Payment after weighing',
-    weighFirstHint: 'Your order has dishes sold by weight. We will weigh them and send the exact amount and SBP number to this chat. No need to pay yet.',
     subtitle: 'cafe-bistro',
     halal: 'Halal',
     openUntil: 'Open until {t}',
