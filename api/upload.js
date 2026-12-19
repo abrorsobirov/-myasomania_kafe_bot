@@ -3,6 +3,7 @@
 import { handleUpload } from '@vercel/blob/client';
 import { getStaff, roleOf, userFromReq } from '../lib/data.js';
 import { readBody, send } from '../lib/http.js';
+import { sessionRole } from '../lib/session.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
@@ -13,7 +14,7 @@ export default async function handler(req, res) {
       request: req,
       onBeforeGenerateToken: async (pathname) => {
         const user = userFromReq(req);
-        const role = roleOf(await getStaff(), user?.id);
+        const role = roleOf(await getStaff(), user?.id) || sessionRole(req);
         if (!role) throw new Error('forbidden');
         if (!/^media\//.test(pathname)) throw new Error('bad path');
         return {

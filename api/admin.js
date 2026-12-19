@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS } from '../lib/menu-default.js';
 import { saveImage } from '../lib/store.js';
 import { setOrderStatus, notifyAdjusted, refreshStaffMessages } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
+import { passwordRole, makeSession, sessionRole } from '../lib/session.js';
 
 const LANGS = ['ru', 'uz', 'en'];
 const UNITS = ['g100', 'pc', 'portion', 'l', 'order'];
@@ -34,17 +35,26 @@ const mediaRef = (v) =>
   typeof v === 'string' && (/^img\/[\w.\-]+$/.test(v) || /^\/menu\/[\w.\-]+$/.test(v) || /^https:\/\/[\w-]+\.(public|private)\.blob\.vercel-storage\.com\//.test(v)) ? v.slice(0, 500) : null;
 
 export default handle(async (req, res) => {
-  const user = userFromReq(req);
+  const body = req.method === 'POST' ? await readBody(req) : {};
+  if (body.action === 'login') {
+    const r = passwordRole(body.password);
+    if (!r) {
+      await new Promise((ok) => setTimeout(ok, 600));
+      return send(res, 401, { error: 'bad_password' });
+    }
+    return send(res, 200, { role: r, session: makeSession(r) });
+  }
+  const webRole = sessionRole(req);
+  const user = userFromReq(req) || (webRole ? { id: 0, first_name: webRole === 'admin' ? 'Админ (сайт)' : 'Кассир (сайт)' } : null);
   if (!user) return send(res, 401, { error: 'auth' });
   const staff = await getStaff();
-  const role = roleOf(staff, user.id);
+  const role = roleOf(staff, user.id) || webRole;
 
   if (req.method === 'GET') {
     return send(res, 200, { role }, { 'Cache-Control': 'no-store' });
   }
   if (!role) return send(res, 403, { error: 'forbidden' });
 
-  const body = await readBody(req);
   const a = body.action;
   const isAdmin = role === 'admin';
   const byName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || String(user.id);

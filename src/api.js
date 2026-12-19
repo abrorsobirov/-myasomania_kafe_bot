@@ -1,7 +1,24 @@
 import { WA } from './tg.js';
 
+export const getSession = () => {
+  try {
+    return localStorage.getItem('mm.session') || '';
+  } catch {
+    return '';
+  }
+};
+export const setSession = (v) => {
+  try {
+    v ? localStorage.setItem('mm.session', v) : localStorage.removeItem('mm.session');
+  } catch {
+    /* ignore */
+  }
+};
+
 async function req(path, { method = 'GET', body } = {}) {
   const headers = { 'X-Init-Data': WA?.initData || '' };
+  const sess = getSession();
+  if (sess) headers['X-Admin-Session'] = sess;
   if (body) headers['Content-Type'] = 'application/json';
   const r = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {};
@@ -24,6 +41,7 @@ export const api = {
   myOrders: () => req('/api/order'),
   placeOrder: (body) => req('/api/order', { method: 'POST', body }),
   role: () => req('/api/admin'),
+  login: (password) => req('/api/admin', { method: 'POST', body: { action: 'login', password } }),
   admin: (action, payload = {}) => req('/api/admin', { method: 'POST', body: { action, ...payload } }),
 };
 
@@ -36,7 +54,7 @@ export async function uploadMedia(file, onProgress) {
   const r = await upload(`media/video.${ext}`, file, {
     access: 'public',
     handleUploadUrl: '/api/upload',
-    headers: { 'X-Init-Data': WA?.initData || '' },
+    headers: { 'X-Init-Data': WA?.initData || '', ...(getSession() ? { 'X-Admin-Session': getSession() } : {}) },
     multipart: file.size > 8 * 1024 * 1024,
     contentType: file.type || 'video/mp4',
     onUploadProgress: (e) => onProgress?.(Math.round(e.percentage)),

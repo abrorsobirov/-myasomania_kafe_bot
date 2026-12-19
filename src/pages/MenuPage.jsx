@@ -286,6 +286,11 @@ export default function MenuPage() {
         ))}
         <footer className="foot">
           <Logo compact subtitle={t('subtitle')} />
+          {!role && (
+            <button className="foot__staff" onClick={() => push('login')}>
+              {t('staffLogin')}
+            </button>
+          )}
           {settings.cafeAddress && <p>{settings.cafeAddress}</p>}
           {settings.cafePhone && (
             <a href={'tel:' + settings.cafePhone.replace(/[^\d+]/g, '')} className="foot__phone">

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useApp } from './state.jsx';
-import { api } from './api.js';
+import { api, getSession } from './api.js';
+import LoginPage from './pages/LoginPage.jsx';
 import { setBack, inTelegram } from './tg.js';
 import MenuPage from './pages/MenuPage.jsx';
 import CartPage from './pages/CartPage.jsx';
@@ -36,7 +37,7 @@ function Splash({ error, onRetry, t }) {
   );
 }
 
-const PAGES = { menu: MenuPage, cart: CartPage, checkout: CheckoutPage, success: SuccessPage, orders: OrdersPage, admin: AdminPage };
+const PAGES = { menu: MenuPage, cart: CartPage, checkout: CheckoutPage, success: SuccessPage, orders: OrdersPage, admin: AdminPage, login: LoginPage };
 
 export default function App() {
   const { data, setData, setRole, screen, stack, pop, reset, t, toast } = useApp();
@@ -52,7 +53,7 @@ export default function App() {
 
   useEffect(() => {
     load();
-    if (inTelegram) api.role().then((r) => setRole(r.role)).catch(() => {});
+    if (inTelegram || getSession()) api.role().then((r) => setRole(r.role)).catch(() => {});
     const refresh = () => document.visibilityState === 'visible' && api.menu().then(setData).catch(() => {});
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);

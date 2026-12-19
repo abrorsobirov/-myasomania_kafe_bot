@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state.jsx';
 import { pick, rub } from '../i18n.js';
-import { api, uploadMedia } from '../api.js';
+import { api, uploadMedia, getSession, setSession } from '../api.js';
 import { Icon } from '../components/Icons.jsx';
 import { DishImage, Field, Segmented, Sheet, Spinner, Switch, qtyText, unitLabel } from '../components/ui.jsx';
 import { PageHeader } from '../pages/CartPage.jsx';
@@ -872,7 +872,12 @@ function StaffTab({ at, staff, setStaff, codes, me, notify, setNotify }) {
 
 // ---------------------------------------------------------------- Page
 export default function AdminPage() {
-  const { lang, setData } = useApp();
+  const { lang, setData, setRole, reset } = useApp();
+  const logout = () => {
+    setSession('');
+    setRole(null);
+    reset('menu');
+  };
   const at = useMemo(() => makeAT(lang), [lang]);
   const [d, setD] = useState(null);
   const [tab, setTab] = useState('orders');
@@ -923,7 +928,18 @@ export default function AdminPage() {
 
   return (
     <div className="page page--admin">
-      <PageHeader title={at('title')} right={<span className="role-tag">{isAdmin ? at('roleAdmin') : at('roleCashier')}</span>} />
+      <PageHeader
+        title={at('title')}
+        right={
+          getSession() ? (
+            <button className="role-tag" onClick={logout}>
+              {isAdmin ? at('roleAdmin') : at('roleCashier')} · ⎋
+            </button>
+          ) : (
+            <span className="role-tag">{isAdmin ? at('roleAdmin') : at('roleCashier')}</span>
+          )
+        }
+      />
       <div className="admin-tabs">
         <Segmented value={tab} onChange={setTab} options={tabs} />
       </div>

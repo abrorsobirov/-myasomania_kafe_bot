@@ -6,6 +6,7 @@ export const LANGS = [
 
 const T = {
   ru: {
+    staffLogin: 'Вход для персонала',
     subtitle: 'кафе-бистро',
     halal: 'Халяль',
     openUntil: 'Открыто до {t}',
@@ -96,6 +97,7 @@ const T = {
     loadError: 'Не удалось загрузить меню',
   },
   uz: {
+    staffLogin: 'Xodimlar uchun kirish',
     subtitle: 'kafe-bistro',
     halal: 'Halol',
     openUntil: '{t} gacha ochiq',
@@ -186,6 +188,7 @@ const T = {
     loadError: 'Menyuni yuklab bo‘lmadi',
   },
   en: {
+    staffLogin: 'Staff login',
     subtitle: 'cafe-bistro',
     halal: 'Halal',
     openUntil: 'Open until {t}',
