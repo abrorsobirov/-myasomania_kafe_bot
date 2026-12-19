@@ -149,6 +149,45 @@ function ItemSheet({ item: current, catById, onClose }) {
   );
 }
 
+// Top-of-menu videos: plays them one after another and starts over after the last.
+// Two stacked <video> elements: the next clip is preloaded underneath, so the switch has no black flash.
+function HeroVideos({ list }) {
+  const [idx, setIdx] = useState(0);
+  const refs = [useRef(null), useRef(null)];
+  const n = list.length;
+  const slotSrc = (slot) => list[(slot === idx % 2 ? idx : idx + 1) % n];
+
+  useEffect(() => {
+    const v = refs[idx % 2].current;
+    if (!v) return;
+    v.currentTime = 0;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => {});
+  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="hero__media">
+      {[0, 1].map((slot) =>
+        n === 1 && slot === 1 ? null : (
+          <video
+            key={slot}
+            ref={refs[slot]}
+            src={slotSrc(slot)}
+            muted
+            playsInline
+            autoPlay={slot === 0}
+            loop={n === 1}
+            preload="auto"
+            poster={slot === 0 && idx === 0 ? '/hero/poster.jpg' : undefined}
+            onEnded={() => n > 1 && setIdx((i) => i + 1)}
+            style={{ opacity: slot === idx % 2 ? 1 : 0 }}
+          />
+        )
+      )}
+    </div>
+  );
+}
+
 export default function MenuPage() {
   const { data, lang, t, cartCount, cartSum, push, role } = useApp();
   const { menu, settings } = data;
@@ -161,6 +200,10 @@ export default function MenuPage() {
   const lockSpy = useRef(false);
 
   const catById = useMemo(() => new Map(menu.categories.map((c) => [c.id, c])), [menu]);
+  const heroList = useMemo(
+    () => [settings.heroVideo, ...(settings.heroVideos || [])].filter(Boolean),
+    [settings.heroVideo, settings.heroVideos]
+  );
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -228,12 +271,8 @@ export default function MenuPage() {
         </div>
       </header>
 
-      <section className={'hero' + (settings.heroVideo ? ' hero--video' : '')}>
-        {settings.heroVideo && (
-          <div className="hero__media">
-            <video src={settings.heroVideo} autoPlay muted loop playsInline preload="auto" />
-          </div>
-        )}
+      <section className={'hero' + (heroList.length ? ' hero--video' : '')}>
+        {heroList.length > 0 && <HeroVideos list={heroList} />}
         <div className="hero__ornament" aria-hidden="true" />
         <StatusChip />
         <div className="hero__chips">
