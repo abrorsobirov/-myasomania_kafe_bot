@@ -25,11 +25,93 @@ const NEXT = {
   ready: ['done'],
 };
 
+function WeighSheet({ order, at, onClose, onSaved }) {
+  const [vals, setVals] = useState({});
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (order) setVals(Object.fromEntries(order.items.map((it) => [it.id, String(it.unit === 'g100' ? it.grams || it.qty * 100 : it.qty)])));
+  }, [order]);
+  if (!order) return <Sheet open={false} onClose={onClose} />;
+  const lines = order.items.map((it) => {
+    const v = Number(vals[it.id]) || 0;
+    const sum = it.unit === 'g100' ? Math.round((it.price * v) / 100) : it.price * v;
+    return { it, v, sum };
+  });
+  const total = lines.reduce((s, l) => s + l.sum, 0) + (order.deliveryFee || 0);
+  const diff = order.paidTotal != null ? total - order.paidTotal : 0;
+  const save = async () => {
+    setSaving(true);
+    try {
+      const items = lines.map(({ it, v }) => (it.unit === 'g100' ? { id: it.id, grams: v } : { id: it.id, qty: v }));
+      const r = await api.admin('adjustOrder', { id: order.id, items });
+      haptic.success();
+      onSaved(r.order);
+      onClose();
+    } catch {
+      haptic.error();
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Sheet open onClose={onClose} className="sheet--small">
+      <h3 className="sheet__title">
+        {at('weighTitle')} · №{order.id}
+      </h3>
+      <p className="muted" style={{ marginTop: -8 }}>{at('weighHint')}</p>
+      {lines.map(({ it, sum }) => (
+        <div key={it.id} className="weigh-row">
+          <div>
+            <b>{it.name}</b>
+            <small>
+              {at('ordered')}: {qtyText(it.unit, it.qty)} · {rub(it.price)}
+              {it.unit === 'g100' ? '/100 г' : ''}
+            </small>
+          </div>
+          <label className="price-input price-input--wide">
+            <input inputMode="numeric" value={vals[it.id] ?? ''} onChange={(e) => setVals({ ...vals, [it.id]: e.target.value.replace(/\D/g, '') })} />
+            <span>{it.unit === 'g100' ? at('grams') : 'шт'}</span>
+          </label>
+          <span className="weigh-row__sum">{rub(sum)}</span>
+        </div>
+      ))}
+      <div className="summary">
+        <div className="summary__row summary__row--total">
+          <span>Итого</span>
+          <span>{rub(total)}</span>
+        </div>
+        {diff !== 0 && (
+          <div className="summary__row">
+            <span>{diff > 0 ? at('extraPay') : at('refund')}</span>
+            <span>{rub(Math.abs(diff))}</span>
+          </div>
+        )}
+      </div>
+      <div className="editor__actions" style={{ marginTop: 14 }}>
+        <button className="btn btn--primary btn--grow" onClick={save} disabled={saving}>
+          {saving ? <Spinner size={18} /> : at('save')}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
 function OrdersTab({ at }) {
   const { lang } = useApp();
   const [orders, setOrders] = useState(null);
   const [filter, setFilter] = useState('active');
   const [busy, setBusy] = useState(null);
+  const [weighing, setWeighing] = useState(null);
+  const replace = (o) => setOrders((list) => list.map((x) => (x.id === o.id ? o : x)));
+  const togglePaid = async (o) => {
+    haptic.select();
+    try {
+      const r = await api.admin('markPaid', { id: o.id, paid: o.paidTotal == null });
+      replace(r.order);
+    } catch {
+      haptic.error();
+    }
+  };
 
   const load = useCallback(() => api.admin('orders', { limit: 80 }).then((r) => setOrders(r.orders)).catch(() => {}), []);
   useEffect(() => {
@@ -44,7 +126,7 @@ function OrdersTab({ at }) {
     try {
       const r = await api.admin('orderStatus', { id: o.id, status });
       haptic.success();
-      setOrders((list) => list.map((x) => (x.id === o.id ? r.order : x)));
+      replace(r.order);
     } catch {
       haptic.error();
     } finally {
@@ -109,7 +191,7 @@ function OrdersTab({ at }) {
               <li key={it.id}>
                 <span>{it.name}</span>
                 <span className="muted">
-                  {qtyText(it.unit, it.qty)} · {rub(it.sum)}
+                  {qtyText(it.unit, it.qty, it.grams)} · {rub(it.sum)}
                 </span>
               </li>
             ))}
@@ -119,6 +201,21 @@ function OrdersTab({ at }) {
             <span className="muted">{o.deliveryFee ? `+ ${rub(o.deliveryFee)}` : ''}</span>
             <b>{rub(o.total)}</b>
           </footer>
+          {o.paidTotal != null && o.paidTotal !== o.total && (
+            <p className="note note--warn" style={{ margin: '8px 0 0' }}>
+              {o.total > o.paidTotal ? at('extraPay') : at('refund')}: {rub(Math.abs(o.total - o.paidTotal))}
+            </p>
+          )}
+          {!['done', 'canceled'].includes(o.status) && (
+            <div className="order-card__tools">
+              <button className={'chip-btn' + (o.needsWeigh && !o.weighed ? ' chip-btn--alert' : '')} onClick={() => setWeighing(o)}>
+                ⚖️ {o.needsWeigh && !o.weighed ? at('weighPending') : at('weigh')}
+              </button>
+              <button className={'chip-btn' + (o.paidTotal != null ? ' chip-btn--ok' : '')} onClick={() => togglePaid(o)}>
+                {o.paidTotal != null ? '✓ ' + at('paid') : at('notPaid')}
+              </button>
+            </div>
+          )}
           {NEXT[o.status] && (
             <div className="order-card__actions">
               {NEXT[o.status].map((st) => {
@@ -138,6 +235,7 @@ function OrdersTab({ at }) {
           )}
         </article>
       ))}
+      <WeighSheet order={weighing} at={at} onClose={() => setWeighing(null)} onSaved={replace} />
     </div>
   );
 }

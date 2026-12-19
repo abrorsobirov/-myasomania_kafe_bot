@@ -89,7 +89,7 @@ export default function OrdersPage() {
               {o.items.map((it) => (
                 <li key={it.id}>
                   <span>{pick(itemsById.get(it.id)?.name, lang) || it.nameLocal || it.name}</span>
-                  <span className="muted">{qtyText(it.unit, it.qty)}</span>
+                  <span className="muted">{qtyText(it.unit, it.qty, it.grams)}</span>
                 </li>
               ))}
             </ul>

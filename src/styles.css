@@ -1845,3 +1845,48 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+.order-card__tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.chip-btn--alert {
+  color: #ffd08a;
+  background: rgba(242, 98, 42, 0.18);
+  border-color: rgba(242, 98, 42, 0.45);
+}
+.chip-btn--ok {
+  color: var(--green);
+  background: rgba(127, 191, 142, 0.12);
+  border-color: rgba(127, 191, 142, 0.35);
+}
+.weigh-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.weigh-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.weigh-row b {
+  display: block;
+  font-size: 14px;
+}
+.weigh-row small {
+  color: var(--subtle);
+  font-size: 12px;
+}
+.weigh-row__sum {
+  width: 70px;
+  text-align: right;
+  font-weight: 800;
+  color: var(--gold);
+}
+.price-input--wide {
+  width: 92px;
+}

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {
+  updateOrder,
   getMenu,
   getSettings,
   getStaff,
@@ -13,7 +14,7 @@ import {
 } from '../lib/data.js';
 import { DEFAULT_SETTINGS } from '../lib/menu-default.js';
 import { saveImage } from '../lib/store.js';
-import { setOrderStatus } from '../lib/orders.js';
+import { setOrderStatus, notifyAdjusted, refreshStaffMessages } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
 
 const LANGS = ['ru', 'uz', 'en'];
@@ -76,6 +77,49 @@ export default handle(async (req, res) => {
       if (!STATUSES.includes(body.status)) return send(res, 400, { error: 'status' });
       if (!(await getOrder(id))) return send(res, 404, { error: 'not_found' });
       const { order } = await setOrderStatus(id, body.status, byName);
+      const { messages, ...o } = order;
+      return send(res, 200, { order: o });
+    }
+
+    case 'adjustOrder': {
+      // exact weights after cooking: [{ id, grams }] (and optional qty for pieces)
+      const id = Number(body.id);
+      if (!(await getOrder(id))) return send(res, 404, { error: 'not_found' });
+      const changes = new Map((Array.isArray(body.items) ? body.items : []).map((x) => [String(x.id), x]));
+      const { order } = await updateOrder(id, (o) => {
+        if (o.status === 'done' || o.status === 'canceled') throw new Error('order_closed');
+        for (const it of o.items) {
+          const c = changes.get(it.id);
+          if (!c) continue;
+          if (it.unit === 'g100') {
+            const g = Math.round(Number(c.grams));
+            if (!(g > 0) || g > 50000) continue;
+            it.grams = g;
+            it.sum = Math.round((it.price * g) / 100);
+          } else {
+            const q = Math.round(Number(c.qty));
+            if (!(q > 0) || q > 500) continue;
+            it.qty = q;
+            it.sum = it.price * q;
+          }
+        }
+        o.subtotal = o.items.reduce((s, i) => s + i.sum, 0);
+        o.total = o.subtotal + (o.deliveryFee || 0);
+        o.weighed = true;
+        o.history ||= [];
+        o.history.push({ status: 'weighed', at: new Date().toISOString(), by: byName });
+      });
+      await refreshStaffMessages(order);
+      await notifyAdjusted(order, await getSettings());
+      const { messages, ...o } = order;
+      return send(res, 200, { order: o });
+    }
+    case 'markPaid': {
+      const id = Number(body.id);
+      const { order } = await updateOrder(id, (o) => {
+        o.paidTotal = body.paid ? o.total : null;
+      });
+      await refreshStaffMessages(order);
       const { messages, ...o } = order;
       return send(res, 200, { order: o });
     }

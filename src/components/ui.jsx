@@ -3,8 +3,8 @@ import { Icon, CategoryArt } from './Icons.jsx';
 import { imgUrl } from '../api.js';
 import { haptic } from '../tg.js';
 
-export function qtyText(unit, qty) {
-  if (unit === 'g100') return `${qty * 100} г`;
+export function qtyText(unit, qty, grams) {
+  if (unit === 'g100') return `${grams || qty * 100} г`;
   if (unit === 'l') return `${qty} × 1 л`;
   return String(qty);
 }
