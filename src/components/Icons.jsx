@@ -183,6 +183,29 @@ export function CategoryArt({ kind, size = 64, stroke = 1.3 }) {
           <path d="M4 16.5h16l-1.5 3h-13ZM7 19.5 6 22M17 19.5l1 2.5" />
         </S>
       );
+    case 'wrap':
+      return (
+        <S {...p}>
+          <path d="M5 19 15.5 4.5a3 3 0 0 1 4.2 4.2L5 19Z" />
+          <path d="M12.5 8.5c1.5.3 2.7 1.5 3 3M10 12c1.4.2 2.4 1.2 2.6 2.6" />
+        </S>
+      );
+    case 'burger':
+      return (
+        <S {...p}>
+          <path d="M4 10a8 5 0 0 1 16 0Z" />
+          <path d="M3.5 13.2c1.5 1.2 3 1.2 4.3 0s3-1.2 4.2 0 3 1.2 4.2 0 3-1.2 4.3 0" />
+          <path d="M4 16.5h16v1a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5Z" />
+        </S>
+      );
+    case 'hotdog':
+      return (
+        <S {...p}>
+          <path d="M5 15.5 15.5 5a3.2 3.2 0 0 1 4.5 4.5L9.5 20" />
+          <path d="M3.5 14 14 3.5M10 20.5 20.5 10" />
+          <path d="M9 13c1-1 1.5 0 2.5-1s1.5 0 2.5-1" />
+        </S>
+      );
     case 'plov':
       return (
         <S {...p}>

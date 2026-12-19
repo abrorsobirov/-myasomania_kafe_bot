@@ -1957,3 +1957,10 @@ h3 {
   margin-bottom: 10px;
   display: block;
 }
+
+.card__desc {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}

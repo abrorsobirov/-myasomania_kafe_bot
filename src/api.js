@@ -27,7 +27,7 @@ export const api = {
   admin: (action, payload = {}) => req('/api/admin', { method: 'POST', body: { action, ...payload } }),
 };
 
-export const imgUrl = (key) => (!key ? null : /^https?:/.test(key) ? key : `/api/img?p=${encodeURIComponent(key)}`);
+export const imgUrl = (key) => (!key ? null : /^(https?:|\/)/.test(key) ? key : `/api/img?p=${encodeURIComponent(key)}`);
 
 /** Uploads a video (or big file) straight to Vercel Blob. Returns its public URL. */
 export async function uploadMedia(file, onProgress) {

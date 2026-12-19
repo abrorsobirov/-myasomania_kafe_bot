@@ -65,6 +65,7 @@ function ItemCard({ item, cat, onOpen }) {
       </div>
       <div className="card__body">
         <h3 className="card__title">{pick(item.name, lang)}</h3>
+        {item.desc && !item.preorder && <p className="card__desc">{pick(item.desc, lang)}</p>}
         <div className="card__meta">{unitLabel(item, t)}</div>
         <div className="card__foot">
           {qty > 0 && !soldOut ? (

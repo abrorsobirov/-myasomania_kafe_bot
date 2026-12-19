@@ -31,7 +31,7 @@ function names(obj, max = 200) {
 const slug = () => crypto.randomBytes(5).toString('hex');
 // accepts our own uploads only: Vercel Blob URLs, or local keys in dev
 const mediaRef = (v) =>
-  typeof v === 'string' && (/^img\/[\w.\-]+$/.test(v) || /^https:\/\/[\w-]+\.(public|private)\.blob\.vercel-storage\.com\//.test(v)) ? v.slice(0, 500) : null;
+  typeof v === 'string' && (/^img\/[\w.\-]+$/.test(v) || /^\/menu\/[\w.\-]+$/.test(v) || /^https:\/\/[\w-]+\.(public|private)\.blob\.vercel-storage\.com\//.test(v)) ? v.slice(0, 500) : null;
 
 export default handle(async (req, res) => {
   const user = userFromReq(req);
