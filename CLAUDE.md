@@ -1,0 +1,50 @@
+# Мясомания №1 — Telegram mini app
+
+Telegram mini app for the cafe "Мясомания №1" (кафе-бистро). Bot: **@myasomania_no1_bot**.
+The owner (Abror) is not a programmer: explain every step he must do in simple Uzbek.
+
+## Project name
+- Vercel project name: **myasomania-mini-app** (same as `name` in package.json)
+- Production URL: https://myasomania-mini-app.vercel.app (check `vercel ls` if the alias differs)
+
+## Deploy (production)
+Always deploy from the repository root:
+
+```bash
+npm install
+npx vercel link --yes --project myasomania-mini-app --token "$VERCEL_TOKEN"   # first time only
+npx vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+```
+
+The production build runs `vite build` and then `scripts/setup-telegram.mjs`, which
+connects the bot automatically (webhook → `/api/bot`, menu button, commands, descriptions).
+Check the build log for `[telegram] bot connected to …`.
+
+### Environment variables (Vercel → Project → Settings → Environment Variables, Production)
+| Name | What |
+|---|---|
+| `BOT_TOKEN` | token from @BotFather |
+| `ADMIN_CODE` | secret code for `/admin <code>` in the bot |
+| `CASHIER_CODE` | secret code for `/kassir <code>` in the bot |
+| `BLOB_READ_WRITE_TOKEN` | added automatically when the Blob store is connected |
+
+Set them with: `printf '%s' "$VALUE" | npx vercel env add NAME production --token "$VERCEL_TOKEN"`.
+Storage is a **private** Vercel Blob store (`myasomania-data`, region fra1), created once with
+`npx vercel blob create-store myasomania-data --access private --region fra1 --yes --environment production --token "$VERCEL_TOKEN"`.
+
+## Run locally without deploying
+```bash
+npm install
+npm run build:web
+DEV_FAKE_USER_ID=111 npm run local      # http://localhost:3000
+```
+Without `BLOB_READ_WRITE_TOKEN` data is kept in `.data/`. `DEV_FAKE_USER_ID` lets you place
+orders from a normal browser (only works outside Vercel). To see the admin panel locally,
+put that id into `.data/data/staff.json` → `admins`.
+
+## Structure
+- `src/` — React app (Vite). `src/i18n.js` customer texts (ru, uz, en), `src/admin/` staff panel.
+- `api/` — Vercel functions: `menu`, `order`, `admin`, `bot` (Telegram webhook), `img` (photos).
+- `lib/` — shared server code. `lib/menu-default.js` is the starting menu (used until the first edit in the admin panel).
+- Languages: Russian, Uzbek, English.
+- Roles: admin (everything) and cashier (orders + menu/prices). Staff join via bot commands.
