@@ -42,9 +42,10 @@ async function onMessage(msg) {
   if (cmd === '/start' || cmd === '/menu' || (isPrivate && !cmd.startsWith('/'))) {
     if (!isPrivate) return;
     const w = WELCOME[langOf(from)];
-    return reply(chat.id, w.text, {
-      reply_markup: { inline_keyboard: [[{ text: w.btn, web_app: { url: appUrl() } }]] },
-    });
+    const markup = { inline_keyboard: [[{ text: w.btn, web_app: { url: appUrl() } }]] };
+    const r = await tg('sendPhoto', { chat_id: chat.id, photo: `${appUrl()}/welcome.jpg`, caption: w.text, parse_mode: 'HTML', reply_markup: markup });
+    if (r.ok) return r;
+    return reply(chat.id, w.text, { reply_markup: markup });
   }
 
   if (cmd === '/admin' || cmd === '/kassir' || cmd === '/cashier') {
