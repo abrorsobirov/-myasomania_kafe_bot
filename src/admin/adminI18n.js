@@ -1,5 +1,10 @@
 const A = {
   ru: {
+    uploadVideo: 'Загрузить видео',
+    removeVideo: 'Убрать видео',
+    heroVideo: 'Видео в начале меню',
+    heroVideoHint: 'Короткое видео без звука (10–20 сек, до 20 МБ) — показывается вверху при открытии приложения.',
+    videoFail: 'Не удалось загрузить видео',
     weigh: 'Указать вес',
     weighTitle: 'Точный вес',
     weighHint: 'Введите фактический вес после приготовления. Клиент получит сообщение с новой суммой.',
@@ -103,6 +108,11 @@ const A = {
     errorSave: 'Не удалось сохранить',
   },
   uz: {
+    uploadVideo: 'Video yuklash',
+    removeVideo: 'Videoni olib tashlash',
+    heroVideo: 'Menyu boshidagi video',
+    heroVideoHint: "Ovozsiz qisqa video (10–20 soniya, 20 MB gacha) — ilova ochilganda tepada ko'rinadi.",
+    videoFail: "Videoni yuklab bo'lmadi",
     weigh: 'Vaznni kiritish',
     weighTitle: 'Aniq vazn',
     weighHint: "Tayyor bo'lgandan keyingi haqiqiy vaznni kiriting. Mijozga yangi summa bilan xabar boradi.",
@@ -206,6 +216,11 @@ const A = {
     errorSave: 'Saqlab bo‘lmadi',
   },
   en: {
+    uploadVideo: 'Upload video',
+    removeVideo: 'Remove video',
+    heroVideo: 'Video at the top of the menu',
+    heroVideoHint: 'A short silent video (10–20 s, up to 20 MB) shown at the top when the app opens.',
+    videoFail: 'Could not upload the video',
     weigh: 'Set weight',
     weighTitle: 'Exact weight',
     weighHint: 'Enter the real weight after cooking. The customer gets a message with the new total.',

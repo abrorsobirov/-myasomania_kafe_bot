@@ -1890,3 +1890,70 @@ h3 {
 .price-input--wide {
   width: 92px;
 }
+
+/* videos */
+.dish-img__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card__play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(21, 13, 11, 0.7);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line-2);
+}
+.hero--video {
+  padding-top: 0;
+}
+.hero__media {
+  position: relative;
+  margin: 0 -16px 14px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.hero__media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(34, 22, 19, 0.85));
+}
+.upload-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line-2);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.upload-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--burgundy-2), var(--gold));
+  transition: width 0.2s;
+}
+.media-preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--bg-2);
+  margin-bottom: 10px;
+  display: block;
+}

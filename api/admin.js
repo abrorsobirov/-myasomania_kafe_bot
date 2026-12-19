@@ -29,6 +29,9 @@ function names(obj, max = 200) {
   return out;
 }
 const slug = () => crypto.randomBytes(5).toString('hex');
+// accepts our own uploads only: Vercel Blob URLs, or local keys in dev
+const mediaRef = (v) =>
+  typeof v === 'string' && (/^img\/[\w.\-]+$/.test(v) || /^https:\/\/[\w-]+\.(public|private)\.blob\.vercel-storage\.com\//.test(v)) ? v.slice(0, 500) : null;
 
 export default handle(async (req, res) => {
   const user = userFromReq(req);
@@ -142,7 +145,8 @@ export default handle(async (req, res) => {
           preorder: Boolean(src.preorder),
           popular: Boolean(src.popular),
           available: src.available !== false,
-          image: typeof src.image === 'string' && /^img\//.test(src.image) ? src.image : null,
+          image: mediaRef(src.image),
+          video: mediaRef(src.video),
         };
         if (!patch.name.ru) throw new Error('name required');
         const idx = m.items.findIndex((i) => i.id === src.id);
@@ -232,6 +236,7 @@ export default handle(async (req, res) => {
           if (typeof def === 'boolean') s[k] = Boolean(v);
           else if (typeof def === 'number') s[k] = Math.max(0, Number(v) || 0);
           else if (k === 'cafeLat' || k === 'cafeLng') s[k] = v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+          else if (k === 'heroVideo') s[k] = mediaRef(v) || '';
           else if (k === 'workFrom' || k === 'workTo') s[k] = /^\d{1,2}:\d{2}$/.test(String(v)) ? String(v).padStart(5, '0') : s[k];
           else s[k] = str(v, 300);
         }

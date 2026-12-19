@@ -52,9 +52,10 @@ export function Stepper({ unit, qty, onChange, size = 'md' }) {
   );
 }
 
-export function DishImage({ item, catIcon, className = '' }) {
+export function DishImage({ item, catIcon, className = '', playVideo = false }) {
   const [loaded, setLoaded] = useState(false);
   const src = imgUrl(item.image);
+  const video = playVideo && item.video;
   return (
     <div className={'dish-img ' + className}>
       <div className="dish-img__ph">
@@ -63,6 +64,7 @@ export function DishImage({ item, catIcon, className = '' }) {
         </span>
       </div>
       {src && <img src={src} alt="" loading="lazy" onLoad={() => setLoaded(true)} className={loaded ? 'is-loaded' : ''} />}
+      {video && <video className="dish-img__video" src={video} poster={src || undefined} autoPlay muted loop playsInline preload="auto" />}
     </div>
   );
 }

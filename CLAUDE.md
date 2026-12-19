@@ -26,11 +26,15 @@ Check the build log for `[telegram] bot connected to …`.
 | `BOT_TOKEN` | token from @BotFather |
 | `ADMIN_CODE` | secret code for `/admin <code>` in the bot |
 | `CASHIER_CODE` | secret code for `/kassir <code>` in the bot |
+| `DATA_PREFIX` | long random secret folder name for data files in the public Blob store — never change it after launch (data would "disappear") |
 | `BLOB_READ_WRITE_TOKEN` | added automatically when the Blob store is connected |
 
 Set them with: `printf '%s' "$VALUE" | npx vercel env add NAME production --token "$VERCEL_TOKEN"`.
-Storage is a **private** Vercel Blob store (`myasomania-data`, region fra1), created once with
-`npx vercel blob create-store myasomania-data --access private --region fra1 --yes --environment production --token "$VERCEL_TOKEN"`.
+Storage is a **public** Vercel Blob store (`myasomania-data`, region fra1), so photos and
+videos load straight from the CDN. Menu/settings/orders JSON live under the secret `DATA_PREFIX/`
+folder. Created once with
+`npx vercel blob create-store myasomania-data --access public --region fra1 --yes --environment production --token "$VERCEL_TOKEN"`.
+Videos are uploaded from the admin panel directly to Blob (`api/upload.js`, client upload).
 
 ## Run locally without deploying
 ```bash
@@ -44,7 +48,7 @@ put that id into `.data/data/staff.json` → `admins`.
 
 ## Structure
 - `src/` — React app (Vite). `src/i18n.js` customer texts (ru, uz, en), `src/admin/` staff panel.
-- `api/` — Vercel functions: `menu`, `order`, `admin`, `bot` (Telegram webhook), `img` (photos).
+- `api/` — Vercel functions: `menu`, `order`, `admin`, `bot` (Telegram webhook), `img` (local photos), `upload` (video uploads).
 - `lib/` — shared server code. `lib/menu-default.js` is the starting menu (used until the first edit in the admin panel).
 - Languages: Russian, Uzbek, English.
 - Roles: admin (everything) and cashier (orders + menu/prices). Staff join via bot commands.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state.jsx';
 import { pick, rub } from '../i18n.js';
-import { api } from '../api.js';
+import { api, uploadMedia } from '../api.js';
 import { Icon } from '../components/Icons.jsx';
 import { DishImage, Field, Segmented, Sheet, Spinner, Switch, qtyText, unitLabel } from '../components/ui.jsx';
 import { PageHeader } from '../pages/CartPage.jsx';
@@ -240,6 +240,52 @@ function OrdersTab({ at }) {
   );
 }
 
+// ---------------------------------------------------------------- Video picker
+function VideoPicker({ value, onChange, at }) {
+  const ref = useRef(null);
+  const [pct, setPct] = useState(null);
+  const [err, setErr] = useState('');
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErr('');
+    setPct(0);
+    try {
+      const url = await uploadMedia(file, setPct);
+      onChange(url);
+      haptic.success();
+    } catch {
+      haptic.error();
+      setErr(at('videoFail'));
+    } finally {
+      setPct(null);
+    }
+  };
+  return (
+    <div className="video-picker">
+      {value && <video className="media-preview" src={value} muted loop autoPlay playsInline />}
+      <input ref={ref} type="file" accept="video/*" hidden onChange={pick} />
+      <div className="editor__photo-actions" style={{ marginTop: 0 }}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => ref.current?.click()} disabled={pct != null}>
+          {pct != null ? <Spinner size={16} /> : <Icon.video size={16} />} {pct != null ? `${pct}%` : at('uploadVideo')}
+        </button>
+        {value && pct == null && (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => onChange(null)}>
+            {at('removeVideo')}
+          </button>
+        )}
+      </div>
+      {pct != null && (
+        <div className="upload-progress">
+          <span style={{ width: pct + '%' }} />
+        </div>
+      )}
+      {err && <p className="note note--warn">{err}</p>}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- Menu
 async function compressImage(file) {
   const bmp = await createImageBitmap(file).catch(() => null);
@@ -283,6 +329,7 @@ const EMPTY_ITEM = (cat) => ({
   popular: false,
   preorder: false,
   image: null,
+  video: null,
 });
 
 function ItemEditor({ item, menu, at, onClose, onSaved }) {
@@ -357,6 +404,9 @@ function ItemEditor({ item, menu, at, onClose, onSaved }) {
                 </button>
               )}
             </div>
+          </div>
+          <div className="editor__photo">
+            <VideoPicker value={f.video} onChange={(v) => set('video', v)} at={at} />
           </div>
           <Field label={at('nameRu')}>
             <input value={f.name.ru} onChange={(e) => setL('name', 'ru', e.target.value)} />
@@ -642,6 +692,13 @@ function SettingsTab({ at, settings, setSettings }) {
 
   return (
     <div className="admin-settings page--with-bar">
+      <section className="card-section">
+        <h3>{at('heroVideo')}</h3>
+        <p className="muted" style={{ margin: '0 0 10px', fontSize: 13 }}>{at('heroVideoHint')}</p>
+        <VideoPicker value={f.heroVideo || null} onChange={(v) => set('heroVideo', v || '')} at={at} />
+        <div style={{ height: 10 }} />
+      </section>
+
       <section className="card-section">
         <h3>{at('sOrders')}</h3>
         <Toggle k="acceptOrders" label={at('acceptOrders')} />

@@ -56,6 +56,11 @@ function ItemCard({ item, cat, onOpen }) {
             </span>
           )}
         </div>
+        {item.video && (
+          <span className="card__play" aria-hidden="true">
+            <Icon.play size={14} />
+          </span>
+        )}
         {soldOut && <div className="card__soldout">{t('soldOut')}</div>}
       </div>
       <div className="card__body">
@@ -104,7 +109,7 @@ function ItemSheet({ item: current, catById, onClose }) {
   const desc = pick(item.desc, lang);
   return (
     <Sheet open={Boolean(current)} onClose={onClose} className="sheet--item">
-      <DishImage item={item} catIcon={cat?.icon} className="dish-img--hero" />
+      <DishImage item={item} catIcon={cat?.icon} className="dish-img--hero" playVideo={Boolean(current)} />
       <div className="item-sheet">
         <div className="item-sheet__badges">
           {item.popular && <span className="badge badge--gold">{t('popular')}</span>}
@@ -222,7 +227,12 @@ export default function MenuPage() {
         </div>
       </header>
 
-      <section className="hero">
+      <section className={'hero' + (settings.heroVideo ? ' hero--video' : '')}>
+        {settings.heroVideo && (
+          <div className="hero__media">
+            <video src={settings.heroVideo} autoPlay muted loop playsInline preload="auto" />
+          </div>
+        )}
         <div className="hero__ornament" aria-hidden="true" />
         <StatusChip />
         <div className="hero__chips">
