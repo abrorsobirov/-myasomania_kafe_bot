@@ -53,12 +53,9 @@ main { width: 100%; max-width: 440px; display: flex; flex-direction: column; ali
   box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8); border: 1px solid var(--line);
 }
 .hero video, .hero img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero::after { content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(21, 13, 11, 0.05) 30%, rgba(21, 13, 11, 0.92)); }
-.hero .logo { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: 74%; z-index: 1;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)); }
+.logo { display: block; width: 52%; max-width: 230px; margin: 22px auto 0; }
 
-.tagline { margin: 22px 0 4px; font-family: 'Playfair', Georgia, serif; font-size: 22px; font-weight: 600; text-align: center; }
+.tagline { margin: 16px 0 4px; font-family: 'Playfair', Georgia, serif; font-size: 22px; font-weight: 600; text-align: center; }
 .sub { color: var(--muted); font-size: 14px; text-align: center; letter-spacing: 0.02em; }
 .badges { display: flex; gap: 8px; margin: 14px 0 24px; flex-wrap: wrap; justify-content: center; }
 .badge { font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
@@ -102,9 +99,9 @@ footer { margin-top: 28px; color: #85706a; font-size: 12px; text-align: center; 
 <main>
   <div class="hero">
     <img class="poster" src="/hero/poster.jpg" alt="" />
-    <video src="/hero/hero-1.mp4" autoplay muted loop playsinline preload="auto" poster="/hero/poster.jpg"></video>
-    <img class="logo" src="logo.png" alt="Мясомания №1 — кафе-бистро" />
+    <video id="hv" src="/hero/hero-1.mp4" autoplay muted playsinline preload="auto" poster="/hero/poster.jpg"></video>
   </div>
+  <img class="logo" src="logo.png" alt="Мясомания №1 — кафе-бистро" />
 
   <h1 class="tagline">Мясо на мангале, плов и самса</h1>
   <p class="sub">Кафе-бистро · Доставка и самовывоз</p>
@@ -170,6 +167,12 @@ footer { margin-top: 28px; color: #85706a; font-size: 12px; text-align: center; 
     b.classList.toggle('closed', !open);
     b.lastChild.textContent = (open ? 'Открыто' : 'Закрыто') + ' · ' + from + '–' + to;
   }
+
+  (function () {
+    var v = document.getElementById('hv'), i = 0;
+    var list = ['/hero/hero-1.mp4', '/hero/hero-2.mp4', '/hero/hero-3.mp4', '/hero/hero-4.mp4'];
+    v.addEventListener('ended', function () { i = (i + 1) % list.length; v.src = list[i]; v.play().catch(function () {}); });
+  })();
 
   fetch('/api/menu').then(function (r) { return r.json(); })
     .then(function (d) { render(d.settings || DEFAULTS); })
