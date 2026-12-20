@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#150d0b" />
+<title>Мясомания №1 — кафе-бистро</title>
+<meta name="description" content="Мясомания №1 — кафе-бистро. Шашлык, плов, самса. Халяль. Доставка и самовывоз." />
+<meta property="og:title" content="Мясомания №1 — кафе-бистро" />
+<meta property="og:description" content="Меню, заказ, WhatsApp, Telegram и адрес" />
+<meta property="og:image" content="https://myasomania-mini-app.vercel.app/welcome.jpg" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<style>
+/*
+  Link-in-bio page for Instagram. Edit the links in the <main> block below:
+  telegram, WhatsApp (wa.me/<number without +>), phone (tel:), address (Yandex Maps).
+*/
+@font-face { font-family: 'Manrope'; font-weight: 200 800; font-display: swap;
+  src: url(fonts/manrope-cyrillic-wght-normal.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Manrope'; font-weight: 200 800; font-display: swap;
+  src: url(fonts/manrope-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Playfair'; font-weight: 400 900; font-display: swap;
+  src: url(fonts/playfair-display-cyrillic-wght-normal.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Playfair'; font-weight: 400 900; font-display: swap;
+  src: url(fonts/playfair-display-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --bg: #150d0b; --surface: #221613; --surface-2: #2b1c18;
+  --line: rgba(255, 228, 205, 0.1); --text: #f6ece4; --muted: #b8a397;
+  --burgundy: #8a2333; --burgundy-deep: #4d121c; --gold: #dcb07a; --copper: #c08457;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { min-height: 100%; }
+body {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(138, 35, 51, 0.55), transparent 60%),
+    radial-gradient(80% 50% at 100% 100%, rgba(107, 63, 42, 0.35), transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+  display: flex; justify-content: center;
+  padding: max(28px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
+}
+main { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; }
+
+.hero {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 26px; overflow: hidden;
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8); border: 1px solid var(--line);
+}
+.hero video, .hero img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(21, 13, 11, 0.05) 30%, rgba(21, 13, 11, 0.92)); }
+.hero .logo { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: 74%; z-index: 1;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)); }
+
+.tagline { margin: 22px 0 4px; font-family: 'Playfair', Georgia, serif; font-size: 22px; font-weight: 600; text-align: center; }
+.sub { color: var(--muted); font-size: 14px; text-align: center; letter-spacing: 0.02em; }
+.badges { display: flex; gap: 8px; margin: 14px 0 24px; flex-wrap: wrap; justify-content: center; }
+.badge { font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+  background: rgba(220, 176, 122, 0.12); color: var(--gold); border: 1px solid rgba(220, 176, 122, 0.22); }
+.badge .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: #7fbf8e; vertical-align: 1px; }
+.badge.closed .dot { background: #e0707b; }
+
+.links { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+a.btn {
+  display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text);
+  padding: 14px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+a.btn:hover { background: var(--surface-2); border-color: rgba(220, 176, 122, 0.3); }
+a.btn:active { transform: scale(0.985); }
+.btn .ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; }
+.btn .ic svg { width: 24px; height: 24px; }
+.btn .tx { flex: 1; min-width: 0; }
+.btn .t { font-weight: 700; font-size: 16px; }
+.btn .d { color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn .arr { color: var(--muted); flex: none; }
+
+a.btn.primary { background: linear-gradient(135deg, var(--burgundy), var(--burgundy-deep)); border-color: rgba(220, 176, 122, 0.35);
+  box-shadow: 0 16px 34px -16px rgba(138, 35, 51, 0.9); }
+a.btn.primary .ic { background: rgba(220, 176, 122, 0.16); color: var(--gold); }
+a.btn.primary .d { color: #e7cdb9; }
+.ic.tg { background: rgba(42, 171, 238, 0.14); color: #4cb8f0; }
+.ic.wa { background: rgba(37, 211, 102, 0.13); color: #3fd37a; }
+.ic.ph { background: rgba(220, 176, 122, 0.13); color: var(--gold); }
+.ic.mp { background: rgba(224, 112, 123, 0.13); color: #e88894; }
+
+footer { margin-top: 28px; color: #85706a; font-size: 12px; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img class="poster" src="/hero/poster.jpg" alt="" />
+    <video src="/hero/hero-1.mp4" autoplay muted loop playsinline preload="auto" poster="/hero/poster.jpg"></video>
+    <img class="logo" src="logo.png" alt="Мясомания №1 — кафе-бистро" />
+  </div>
+
+  <h1 class="tagline">Мясо на мангале, плов и самса</h1>
+  <p class="sub">Кафе-бистро · Доставка и самовывоз</p>
+  <div class="badges">
+    <span class="badge" id="open"><span class="dot"></span>Ежедневно 10:00–22:00</span>
+    <span class="badge">Халяль</span>
+  </div>
+
+  <nav class="links">
+    <a class="btn primary" href="https://t.me/myasomania_no1_bot?startapp">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+      <span class="tx"><div class="t">Меню и заказ онлайн</div><div class="d">Доставка, самовывоз · СБП</div></span>
+      <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+
+    <a class="btn" href="https://t.me/myasomania_no1_bot">
+      <span class="ic tg"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 3.4 2.4 10.9c-.9.4-.9 1.6.1 1.9l4.8 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.7-2.5 4.9 3.6c.6.4 1.5.1 1.6-.6l3.1-15.6c.2-.9-.7-1.6-1.4-1.2zM9.6 14.4l-.4 3.6-1.3-4.3 10-6.4-8.3 7.1z"/></svg></span>
+      <span class="tx"><div class="t">Telegram</div><div class="d">@myasomania_no1_bot</div></span>
+      <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+
+    <a class="btn" href="https://wa.me/79621857404">
+      <span class="ic wa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></span>
+      <span class="tx"><div class="t">WhatsApp</div><div class="d">Написать нам</div></span>
+      <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+
+    <a class="btn" href="tel:+79621857404">
+      <span class="ic ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg></span>
+      <span class="tx"><div class="t">Позвонить</div><div class="d">+7 (962) 185-74-04</div></span>
+      <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+
+    <a class="btn" id="addr" href="https://yandex.ru/maps/?text=%D0%9C%D1%8F%D1%81%D0%BE%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%E2%84%961%20%D0%BA%D0%B0%D1%84%D0%B5" target="_blank" rel="noopener">
+      <span class="ic mp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+      <span class="tx"><div class="t">Адрес на карте</div><div class="d">Построить маршрут в Яндекс Картах</div></span>
+      <svg class="arr" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+    </a>
+  </nav>
+
+  <footer>Мясомания №1 · кафе-бистро<br />Готовим на мангале с любовью</footer>
+</main>
+<script>
+  // "Open now" badge by Moscow time (cafe hours 10:00–22:00).
+  (function () {
+    var h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Moscow' }).format(new Date()));
+    var b = document.getElementById('open');
+    var open = h >= 10 && h < 22;
+    b.classList.toggle('closed', !open);
+    b.lastChild.textContent = (open ? 'Открыто' : 'Закрыто') + ' · 10:00–22:00';
+  })();
+</script>
+</body>
+</html>
