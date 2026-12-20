@@ -99,7 +99,7 @@ footer { margin-top: 28px; color: #85706a; font-size: 12px; text-align: center; 
 <main>
   <div class="hero">
     <img class="poster" src="/hero/poster.jpg" alt="" />
-    <video id="hv" src="/hero/hero-1.mp4" autoplay muted playsinline preload="auto" poster="/hero/poster.jpg"></video>
+    <video id="hv" src="/hero/hero-2.mp4" autoplay muted playsinline preload="auto" poster="/hero/poster.jpg"></video>
   </div>
   <img class="logo" src="logo.png" alt="Мясомания №1 — кафе-бистро" />
 
@@ -170,7 +170,7 @@ footer { margin-top: 28px; color: #85706a; font-size: 12px; text-align: center; 
 
   (function () {
     var v = document.getElementById('hv'), i = 0;
-    var list = ['/hero/hero-1.mp4', '/hero/hero-2.mp4', '/hero/hero-3.mp4', '/hero/hero-4.mp4'];
+    var list = ['/hero/hero-2.mp4', '/hero/hero-3.mp4', '/hero/hero-4.mp4', '/hero/hero-1.mp4'];
     v.addEventListener('ended', function () { i = (i + 1) % list.length; v.src = list[i]; v.play().catch(function () {}); });
   })();
 
