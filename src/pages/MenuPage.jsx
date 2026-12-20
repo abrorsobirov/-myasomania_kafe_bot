@@ -201,7 +201,7 @@ export default function MenuPage() {
 
   const catById = useMemo(() => new Map(menu.categories.map((c) => [c.id, c])), [menu]);
   const heroList = useMemo(
-    () => [settings.heroVideo, ...(settings.heroVideos || [])].filter(Boolean),
+    () => [settings.heroVideo, ...(Array.isArray(settings.heroVideos) ? settings.heroVideos : [])].filter(Boolean),
     [settings.heroVideo, settings.heroVideos]
   );
 

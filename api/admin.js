@@ -243,6 +243,7 @@ export default handle(async (req, res) => {
         for (const [k, def] of Object.entries(DEFAULT_SETTINGS)) {
           if (!(k in src)) continue;
           const v = src[k];
+          if (Array.isArray(def)) continue; // lists (heroVideos) are not edited here
           if (typeof def === 'boolean') s[k] = Boolean(v);
           else if (typeof def === 'number') s[k] = Math.max(0, Number(v) || 0);
           else if (k === 'cafeLat' || k === 'cafeLng') s[k] = v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v);

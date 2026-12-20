@@ -761,6 +761,25 @@ function SettingsTab({ at, settings, setSettings }) {
       </section>
 
       <section className="card-section">
+        <h3>{at('sLinks')}</h3>
+        <p className="muted" style={{ margin: '0 0 10px', fontSize: 13 }}>{at('linksHint')}</p>
+        {[
+          ['linkInstagram', 'Instagram', 'https://instagram.com/…'],
+          ['linkVk', 'VK', 'https://vk.com/…'],
+          ['linkMax', 'MAX', 'https://max.ru/…'],
+          ['linkTelegram', 'Telegram', 'https://t.me/…'],
+          ['linkWhatsapp', 'WhatsApp', '+7 900 000-00-00'],
+        ].map(([k, label, ph]) => (
+          <Field key={k} label={label}>
+            <input value={f[k] || ''} onChange={(e) => set(k, e.target.value)} placeholder={ph} autoCapitalize="off" autoCorrect="off" />
+          </Field>
+        ))}
+        <a className="loc-btn" href="/links" target="_blank" rel="noopener" style={{ textDecoration: 'none' }}>
+          <span>{at('openLinks')} ↗</span>
+        </a>
+      </section>
+
+      <section className="card-section">
         <h3>{at('sPayment')}</h3>
         <Toggle k="payCash" label={at('payCash')} />
         <Toggle k="paySbp" label={at('paySbp')} />
