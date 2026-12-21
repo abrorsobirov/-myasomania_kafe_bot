@@ -330,7 +330,16 @@ export default function MenuPage() {
               {t('staffLogin')}
             </button>
           )}
-          {settings.cafeAddress && <p>{settings.cafeAddress}</p>}
+          {settings.cafeAddress && (
+            <a
+              className="foot__phone"
+              href={'https://yandex.ru/maps/?text=' + encodeURIComponent(settings.cafeAddress)}
+              target="_blank"
+              rel="noopener"
+            >
+              <Icon.pin size={16} /> {settings.cafeAddress}
+            </a>
+          )}
           {settings.cafePhone && (
             <a href={'tel:' + settings.cafePhone.replace(/[^\d+]/g, '')} className="foot__phone">
               <Icon.phone size={16} /> {settings.cafePhone}
