@@ -49,8 +49,12 @@ body {
 main { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; }
 
 .hero {
-  position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 26px; overflow: hidden;
-  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8); border: 1px solid var(--line);
+  /* Full-width 16:9 video, edge to edge on phones */
+  position: relative; width: calc(100% + 36px); margin: calc(-1 * max(28px, env(safe-area-inset-top))) -18px 0;
+  aspect-ratio: 16 / 9; overflow: hidden; background: #000;
+}
+@media (min-width: 477px) {
+  .hero { width: 100%; margin: 0; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8); }
 }
 .hero video, .hero img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .logo { display: block; width: 52%; max-width: 230px; margin: 22px auto 0; }

@@ -271,8 +271,8 @@ export default function MenuPage() {
         </div>
       </header>
 
-      <section className={'hero' + (heroList.length ? ' hero--video' : '')}>
-        {heroList.length > 0 && <HeroVideos list={heroList} />}
+      {heroList.length > 0 && <HeroVideos list={heroList} />}
+      <section className="hero">
         <div className="hero__ornament" aria-hidden="true" />
         <StatusChip />
         <div className="hero__chips">

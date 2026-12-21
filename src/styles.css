@@ -1913,15 +1913,13 @@ h3 {
   backdrop-filter: blur(6px);
   border: 1px solid var(--line-2);
 }
-.hero--video {
-  padding-top: 0;
-}
 .hero__media {
+  /* Full-width 16:9 video above the hero card, edge to edge (no side gaps). */
   position: relative;
-  margin: 0 -16px 14px;
+  margin: 10px -16px 0;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: #000;
 }
 .hero__media video {
   position: absolute;
@@ -1932,11 +1930,8 @@ h3 {
   display: block;
   transition: opacity 0.35s ease;
 }
-.hero__media::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 55%, rgba(34, 22, 19, 0.85));
+@media (min-width: 752px) {
+  .hero__media { margin: 10px 0 0; border-radius: var(--r-lg); }
 }
 .upload-progress {
   height: 4px;
