@@ -16,7 +16,7 @@ import {
 } from '../lib/data.js';
 import { DEFAULT_SETTINGS } from '../lib/menu-default.js';
 import { saveImage } from '../lib/store.js';
-import { setOrderStatus, notifyAdjusted, refreshStaffMessages } from '../lib/orders.js';
+import { setOrderStatus, notifyAdjusted, refreshStaffMessages, notifyMenuChange } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
 import { passwordRole, makeSession, sessionRole } from '../lib/session.js';
 import { currentReport } from '../lib/report.js';
@@ -63,6 +63,7 @@ export default handle(async (req, res) => {
   const a = body.action;
   const isAdmin = role === 'admin';
   const byName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || String(user.id);
+  const actor = { id: Number(user.id), name: byName, role };
   const adminOnly = () => {
     if (!isAdmin) {
       send(res, 403, { error: 'admin_only' });
@@ -82,6 +83,7 @@ export default handle(async (req, res) => {
         staff: isAdmin ? staff : null,
         codes: isAdmin ? codes : null,
         notify: [...staff.admins, ...staff.cashiers].find((x) => x.id === Number(user.id))?.notify !== false,
+        staffLang: [...staff.admins, ...staff.cashiers].find((x) => x.id === Number(user.id))?.lang || null,
       });
     }
 
@@ -145,7 +147,9 @@ export default handle(async (req, res) => {
     // ---------- menu (admin + cashier) ----------
     case 'saveItem': {
       const src = body.item || {};
+      const changes = [];
       const { data } = await updateMenu((m) => {
+        changes.length = 0;
         const catOk = m.categories.some((c) => c.id === src.cat);
         if (!catOk) throw new Error('bad category');
         const price = Math.max(0, Math.round(Number(src.price) || 0));
@@ -165,25 +169,43 @@ export default handle(async (req, res) => {
         };
         if (!patch.name.ru) throw new Error('name required');
         const idx = m.items.findIndex((i) => i.id === src.id);
-        if (idx >= 0) m.items[idx] = { ...m.items[idx], ...patch };
-        else m.items.push({ id: 'i-' + slug(), order: Math.max(0, ...m.items.map((i) => i.order || 0)) + 1, ...patch });
+        if (idx >= 0) {
+          if (m.items[idx].price !== price) changes.push({ kind: 'price', name: patch.name, from: m.items[idx].price, to: price });
+          m.items[idx] = { ...m.items[idx], ...patch };
+        } else {
+          m.items.push({ id: 'i-' + slug(), order: Math.max(0, ...m.items.map((i) => i.order || 0)) + 1, ...patch });
+          changes.push({ kind: 'added', name: patch.name, to: price });
+        }
       });
+      await notifyMenuChange(changes, actor);
       return send(res, 200, { menu: data });
     }
     case 'patchItem': {
       // quick edits from the list: price / available
+      const changes = [];
       const { data } = await updateMenu((m) => {
+        changes.length = 0;
         const it = m.items.find((i) => i.id === body.id);
         if (!it) throw new Error('item not found');
-        if (body.price != null) it.price = Math.max(0, Math.round(Number(body.price) || 0));
+        if (body.price != null) {
+          const price = Math.max(0, Math.round(Number(body.price) || 0));
+          if (price !== it.price) changes.push({ kind: 'price', name: it.name, from: it.price, to: price });
+          it.price = price;
+        }
         if (body.available != null) it.available = Boolean(body.available);
       });
+      await notifyMenuChange(changes, actor);
       return send(res, 200, { menu: data });
     }
     case 'deleteItem': {
+      const changes = [];
       const { data } = await updateMenu((m) => {
+        changes.length = 0;
+        const it = m.items.find((i) => i.id === body.id);
+        if (it) changes.push({ kind: 'removed', name: it.name });
         m.items = m.items.filter((i) => i.id !== body.id);
       });
+      await notifyMenuChange(changes, actor);
       return send(res, 200, { menu: data });
     }
     case 'moveItem': {
@@ -262,7 +284,8 @@ export default handle(async (req, res) => {
     }
     case 'report': {
       if (adminOnly()) return;
-      return send(res, 200, { text: await currentReport() });
+      const me = [...staff.admins, ...staff.cashiers].find((x) => x.id === Number(user.id));
+      return send(res, 200, { text: await currentReport(me?.lang === 'uz' ? 'uz' : body.lang === 'uz' ? 'uz' : 'ru') });
     }
     case 'setCodes': {
       if (adminOnly()) return;
@@ -286,6 +309,14 @@ export default handle(async (req, res) => {
         s.groups = s.groups.filter((x) => x.id !== id);
       });
       return send(res, 200, { staff: data });
+    }
+    case 'setStaffLang': {
+      const id = Number(user.id);
+      const lang = body.lang === 'uz' ? 'uz' : 'ru';
+      const { data } = await updateStaff((s) => {
+        for (const x of [...s.admins, ...s.cashiers]) if (x.id === id) x.lang = lang;
+      });
+      return send(res, 200, { staff: isAdmin ? data : null, lang });
     }
     case 'toggleNotify': {
       const id = Number(user.id);

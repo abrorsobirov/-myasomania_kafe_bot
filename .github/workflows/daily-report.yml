@@ -4,7 +4,7 @@
 name: Daily report
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '5,35 * * * *'
   workflow_dispatch:
 jobs:
   ping:

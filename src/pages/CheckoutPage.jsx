@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state.jsx';
 import { rub } from '../i18n.js';
 import { Icon } from '../components/Icons.jsx';
 import { Field, Segmented, Spinner } from '../components/ui.jsx';
 import { PageHeader } from './CartPage.jsx';
-import { api } from '../api.js';
+import { api, saveWebOrder } from '../api.js';
 import { haptic, requestPhone, getLocation, inTelegram } from '../tg.js';
 
 function distanceKm(a, b) {
@@ -31,6 +31,13 @@ function formatPhone(v) {
   return out;
 }
 
+/** Same rule as the server (api/order.js webPhone): a real-looking Russian number. */
+function ruPhoneOk(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = d.slice(1);
+  return d.length === 10 && /^[3-9]/.test(d) && !/^(\d)\1{9}$/.test(d);
+}
+
 export default function CheckoutPage() {
   const { t, lang, data, cartLines, cartSum, profile, setProfile, setCart, reset, showToast } = useApp();
   const s = data.settings;
@@ -40,6 +47,24 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState('');
+  // Phone confirmed through Telegram (required when settings.requirePhone is on).
+  const needVerify = s.requirePhone !== false && inTelegram;
+  // Ordering from a normal browser (no Telegram): typed phone, staff call to confirm.
+  const web = !inTelegram;
+  const webAllowed = s.webOrders !== false;
+  const openedAt = useRef(Date.now());
+  const [honey, setHoney] = useState('');
+  const [verified, setVerified] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  useEffect(() => {
+    if (!needVerify) return;
+    api.myPhone().then((r) => {
+      if (r.phone) {
+        setVerified(r.phone);
+        set('phone', formatPhone(r.phone));
+      }
+    }).catch(() => {});
+  }, [needVerify]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const type = s.delivery && s.pickup ? profile.type : s.delivery ? 'delivery' : 'pickup';
   const payment = s.paySbp && s.payCash ? profile.payment : s.paySbp ? 'sbp' : 'cash';
@@ -70,28 +95,51 @@ export default function CheckoutPage() {
   };
 
   const askPhone = async () => {
-    const p = await requestPhone();
-    if (p) set('phone', formatPhone(p.startsWith('+') ? p : '+' + p));
+    const r = await requestPhone();
+    if (!r) return;
+    if (r.phone) set('phone', formatPhone(r.phone.startsWith('+') ? r.phone : '+' + r.phone));
+    if (!needVerify) return;
+    setVerifying(true);
+    try {
+      // The server checks Telegram's signature; if that is not available it waits for the bot to get the contact.
+      let phone = (await api.verifyPhone(r.response)).phone;
+      for (let i = 0; !phone && i < 5; i++) {
+        await new Promise((ok) => setTimeout(ok, 1200));
+        phone = (await api.myPhone()).phone;
+      }
+      if (phone) {
+        setVerified(phone);
+        set('phone', formatPhone(phone));
+        setErrors((e) => ({ ...e, phone: undefined }));
+        haptic.success();
+      } else showToast(t('phoneVerifyFail'));
+    } catch {
+      showToast(t('phoneVerifyFail'));
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const submit = async () => {
     const e = {};
     if (!profile.name?.trim()) e.name = t('required');
-    if ((profile.phone || '').replace(/\D/g, '').length < 10) e.phone = t('badPhone');
+    if (needVerify && !verified) e.phone = t('phoneVerifyNeeded');
+    else if (web ? !ruPhoneOk(profile.phone) : (profile.phone || '').replace(/\D/g, '').length < 10) e.phone = t('badPhone');
     if (type === 'delivery' && !profile.address?.trim()) e.address = t('required');
     setErrors(e);
     if (Object.keys(e).length || tooFar) {
       haptic.error();
       return;
     }
-    if (!inTelegram) {
+    if (web && !webAllowed) {
       setServerError(t('openInTelegram'));
       return;
     }
     setSending(true);
     setServerError('');
     try {
-      const { order } = await api.placeOrder({
+      const { order, webToken } = await api.placeOrder({
+        ...(web ? { website: honey, formMs: Date.now() - openedAt.current } : {}),
         lang,
         type,
         payment,
@@ -102,6 +150,7 @@ export default function CheckoutPage() {
         comment,
         items: cartLines.map((l) => ({ id: l.item.id, qty: l.qty })),
       });
+      if (webToken) saveWebOrder(order.id, webToken);
       haptic.success();
       setCart({});
       reset('success', { order });
@@ -141,21 +190,50 @@ export default function CheckoutPage() {
           <input value={profile.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" />
         </Field>
         <Field label={t('phone')} error={errors.phone}>
-          <div className="input-row">
-            <input
-              value={profile.phone}
-              onChange={(e) => set('phone', formatPhone(e.target.value))}
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="+7 (___) ___-__-__"
-            />
-            {inTelegram && (
-              <button type="button" className="chip-btn" onClick={askPhone}>
-                <Icon.phone size={15} /> {t('shareContact')}
-              </button>
-            )}
-          </div>
+          {needVerify ? (
+            verified ? (
+              <div className="input-row">
+                <input value={formatPhone(verified)} readOnly />
+                <span className="verified-badge">✓ {t('phoneVerified')}</span>
+              </div>
+            ) : (
+              <>
+                <button type="button" className="btn btn--primary btn--block verify-btn" onClick={askPhone} disabled={verifying}>
+                  {verifying ? <Spinner size={18} /> : <Icon.phone size={17} />} {t('phoneVerifyBtn')}
+                </button>
+                <p className="note" style={{ marginTop: 8 }}>{t('phoneVerifyHint')}</p>
+              </>
+            )
+          ) : (
+            <div className="input-row">
+              <input
+                value={profile.phone}
+                onChange={(e) => set('phone', formatPhone(e.target.value))}
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="+7 (___) ___-__-__"
+              />
+              {inTelegram && (
+                <button type="button" className="chip-btn" onClick={askPhone}>
+                  <Icon.phone size={15} /> {t('shareContact')}
+                </button>
+              )}
+            </div>
+          )}
+          {web && webAllowed && <p className="note" style={{ marginTop: 8 }}>{t('webOrderNote')}</p>}
         </Field>
+        {web && (
+          // Hidden from people; bots fill every field.
+          <input
+            className="hp-field"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            name="website"
+            value={honey}
+            onChange={(e) => setHoney(e.target.value)}
+          />
+        )}
       </section>
 
       {type === 'delivery' && (

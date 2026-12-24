@@ -1987,3 +1987,9 @@ h3 {
 .report-text { white-space: pre-wrap; font-size: 14.5px; line-height: 1.55; }
 .report-text b { color: var(--gold); font-weight: 700; }
 .report-text i { color: var(--muted); font-style: normal; }
+
+.verify-btn { gap: 8px; }
+.verified-badge { flex: none; align-self: center; font-size: 12.5px; font-weight: 700; color: var(--green);
+  padding: 6px 10px; border-radius: 999px; background: rgba(127, 191, 142, 0.12); border: 1px solid rgba(127, 191, 142, 0.3); }
+
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

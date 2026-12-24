@@ -49,7 +49,10 @@ put that id into `.data/data/staff.json` → `admins`.
 ## Structure
 - `src/` — React app (Vite). `src/i18n.js` customer texts (ru, uz, en), `src/admin/` staff panel.
 - `api/` — Vercel functions: `menu`, `order`, `admin`, `bot` (Telegram webhook), `img` (local photos), `upload` (video uploads), `report` (daily report trigger).
-- Daily report (`lib/report.js`): sent to admins 10 min after closing time (follows working hours in Settings). Triggered every 15 min by `.github/workflows/daily-report.yml` (GitHub Actions, default branch) plus a daily Vercel Cron backup; each day is sent once (`data/report-state.json`). `/hisobot` in the bot shows today's report.
+- Daily report (`lib/report.js`): sent to admins 10 min after closing time (follows working hours in Settings). Triggered every 30 min (minute 5 and 35; repo is private, keep it within free Actions minutes) by `.github/workflows/daily-report.yml` (GitHub Actions, default branch) plus a daily Vercel Cron backup; each day is sent once (`data/report-state.json`). `/hisobot` in the bot shows today's report.
 - `lib/` — shared server code. `lib/menu-default.js` is the starting menu (used until the first edit in the admin panel).
 - Languages: Russian, Uzbek, English.
 - Roles: admin (everything) and cashier (orders + menu/prices). Staff join via bot commands.
+- Staff message language (ru/uz): `/til uz|ru` in the bot (in a group: admin sets it for the group) or Xodimlar → "Bot xabarlari tili". Stored as `lang` on staff/group records.
+- Price changes, new and deleted dishes are announced to the other admins (`notifyMenuChange` in `lib/orders.js`).
+- Customer phone: confirmed through Telegram (`requirePhone`). Website orders without Telegram (`webOrders` setting): `source: 'web'`, unconfirmed phone, staff must call. Spam guard: honeypot field, min 4 s form time, 3 orders/hour per IP and per phone (`data/web-rate.json`). The browser keeps `[{id, token}]` in localStorage `mm.webOrders` for "My orders".

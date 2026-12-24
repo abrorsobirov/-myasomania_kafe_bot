@@ -47,7 +47,7 @@ export function requestPhone() {
   return new Promise((resolve) => {
     if (!WA || !ver('6.9')) return resolve(null);
     WA.requestContact((ok, resp) => {
-      resolve(ok ? resp?.responseUnsafe?.contact?.phone_number || null : null);
+      resolve(ok ? { phone: resp?.responseUnsafe?.contact?.phone_number || '', response: resp?.response || '' } : null);
     });
   });
 }

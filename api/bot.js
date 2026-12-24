@@ -1,7 +1,7 @@
 // Telegram webhook: /start, staff registration (/admin, /kassir, /orders) and order buttons.
 import { tg, webhookSecret, escapeHtml } from '../lib/telegram.js';
-import { getStaff, updateStaff, roleOf, getOrder, getCodes, setCodes } from '../lib/data.js';
-import { setOrderStatus, STATUS_RU } from '../lib/orders.js';
+import { getStaff, updateStaff, roleOf, getOrder, getCodes, setCodes, setVerifiedPhone } from '../lib/data.js';
+import { setOrderStatus, STATUS_RU, statusText } from '../lib/orders.js';
 import { currentReport } from '../lib/report.js';
 import { readBody } from '../lib/http.js';
 
@@ -38,6 +38,13 @@ async function onMessage(msg) {
   const arg = args.join(' ');
   const isPrivate = chat.type === 'private';
 
+  // The customer shared their own contact (from the app's "confirm phone" button): remember it.
+  if (msg.contact && isPrivate) {
+    if (Number(msg.contact.user_id) !== Number(from.id)) return reply(chat.id, '⛔️ Отправьте, пожалуйста, свой собственный контакт.');
+    await setVerifiedPhone(from.id, msg.contact.phone_number);
+    return;
+  }
+
   if (cmd === '/start' || cmd === '/menu' || (isPrivate && !cmd.startsWith('/'))) {
     if (!isPrivate) return;
     const w = WELCOME[langOf(from)];
@@ -56,22 +63,43 @@ async function onMessage(msg) {
     await updateStaff((s) => {
       s.admins = s.admins.filter((x) => x.id !== from.id);
       s.cashiers = s.cashiers.filter((x) => x.id !== from.id);
-      const rec = { id: from.id, name: fullName(from), username: from.username || '', notify: true, since: new Date().toISOString() };
+      const old = [...s.admins, ...s.cashiers].find((x) => x.id === from.id);
+      const lang = old?.lang || (String(from.language_code || '').startsWith('uz') ? 'uz' : 'ru');
+      const rec = { id: from.id, name: fullName(from), username: from.username || '', notify: true, lang, since: new Date().toISOString() };
       (wantAdmin ? s.admins : s.cashiers).push(rec);
     });
     return reply(
       chat.id,
       wantAdmin
-        ? '✅ Вы — <b>администратор</b>.\n\nНовые заказы будут приходить сюда. Откройте меню кнопкой ниже — внизу появится раздел «Управление».'
-        : '✅ Вы — <b>кассир</b>.\n\nНовые заказы будут приходить сюда. Откройте меню кнопкой ниже — внизу появится раздел «Управление».',
+        ? '✅ Вы — <b>администратор</b>.\n\nНовые заказы будут приходить сюда. Откройте меню кнопкой ниже — внизу появится раздел «Управление».\n\n🌐 Til: /til uz — xabarlar o\'zbekcha · /til ru — по-русски'
+        : '✅ Вы — <b>кассир</b>.\n\nНовые заказы будут приходить сюда. Откройте меню кнопкой ниже — внизу появится раздел «Управление».\n\n🌐 Til: /til uz — xabarlar o\'zbekcha · /til ru — по-русски',
       { reply_markup: { inline_keyboard: [[{ text: '⚙️ Открыть', web_app: { url: appUrl() } }]] } }
     );
   }
 
+  // Language of staff messages (orders, reports): /til uz · /til ru (in a group: for the whole group).
+  if (cmd === '/til' || cmd === '/lang' || cmd === '/yazyk') {
+    const staff = await getStaff();
+    const role = roleOf(staff, from.id);
+    const isGroup = !isPrivate && staff.groups.some((g) => g.id === chat.id);
+    if (!role && !isGroup) return reply(chat.id, '⛔️ Команда только для сотрудников.');
+    if (isGroup && role !== 'admin') return reply(chat.id, '⛔️ Язык группы меняет администратор.');
+    const want = /^(uz|o'?z|узб)/i.test(arg) ? 'uz' : /^(ru|рус)/i.test(arg) ? 'ru' : null;
+    if (!want) {
+      return reply(chat.id, 'Язык сообщений о заказах / Buyurtma xabarlari tili:', {
+        reply_markup: { inline_keyboard: [[{ text: '🇷🇺 Русский', callback_data: 'lang:ru' }, { text: "🇺🇿 O'zbekcha", callback_data: 'lang:uz' }]] },
+      });
+    }
+    await setStaffLang(staff, isPrivate ? from.id : chat.id, isPrivate, want);
+    return reply(chat.id, want === 'uz' ? "✅ Endi buyurtma xabarlari o'zbekcha keladi." : '✅ Теперь сообщения о заказах будут на русском.');
+  }
+
   if (cmd === '/hisobot' || cmd === '/otchet' || cmd === '/report') {
-    if (roleOf(await getStaff(), from.id) !== 'admin') return reply(chat.id, '⛔️ Отчёт доступен только администратору.');
+    const staff = await getStaff();
+    if (roleOf(staff, from.id) !== 'admin') return reply(chat.id, '⛔️ Отчёт доступен только администратору.');
     if (!isPrivate) return reply(chat.id, 'Эту команду нужно отправить боту в личные сообщения.');
-    return reply(chat.id, await currentReport());
+    const me = [...staff.admins, ...staff.cashiers].find((x) => x.id === from.id);
+    return reply(chat.id, await currentReport(me?.lang === 'uz' ? 'uz' : 'ru'));
   }
 
   // Change login codes (admins only): /kod  ·  /kod admin NEW  ·  /kod kassir NEW
@@ -131,7 +159,31 @@ async function onMessage(msg) {
   }
 }
 
+async function setStaffLang(staff, id, isPrivate, lang) {
+  await updateStaff((s) => {
+    const list = isPrivate ? [...s.admins, ...s.cashiers] : s.groups;
+    for (const x of list) if (x.id === id) x.lang = lang;
+  });
+}
+
 async function onCallback(cb) {
+  const lm = /^lang:(ru|uz)$/.exec(cb.data || '');
+  if (lm) {
+    const staff = await getStaff();
+    const chatId = cb.message?.chat?.id;
+    const isPrivate = cb.message?.chat?.type === 'private';
+    const role = roleOf(staff, cb.from.id);
+    if (!role || (!isPrivate && role !== 'admin')) return tg('answerCallbackQuery', { callback_query_id: cb.id, text: '⛔️', show_alert: true });
+    await setStaffLang(staff, isPrivate ? cb.from.id : chatId, isPrivate, lm[1]);
+    if (cb.message) {
+      tg('editMessageText', {
+        chat_id: chatId,
+        message_id: cb.message.message_id,
+        text: lm[1] === 'uz' ? "✅ Endi buyurtma xabarlari o'zbekcha keladi." : '✅ Теперь сообщения о заказах будут на русском.',
+      });
+    }
+    return tg('answerCallbackQuery', { callback_query_id: cb.id });
+  }
   const m = /^st:(\d+):(\w+)$/.exec(cb.data || '');
   if (!m) return tg('answerCallbackQuery', { callback_query_id: cb.id });
   const staff = await getStaff();
@@ -146,9 +198,11 @@ async function onCallback(cb) {
     return tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'Заказ не найден' });
   }
   const { changed } = await setOrderStatus(id, status, fullName(cb.from));
+  const me = [...staff.admins, ...staff.cashiers].find((x) => x.id === cb.from.id) || staff.groups.find((g) => g.id === cb.message?.chat?.id);
+  const uz = me?.lang === 'uz';
   return tg('answerCallbackQuery', {
     callback_query_id: cb.id,
-    text: changed ? `№${id}: ${STATUS_RU[status]}` : 'Статус уже изменён',
+    text: changed ? `№${id}: ${statusText(status, uz ? 'uz' : 'ru')}` : uz ? "Holat allaqachon o'zgargan" : 'Статус уже изменён',
   });
 }
 

@@ -36,10 +36,36 @@ async function req(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+// Website orders (no Telegram): the browser keeps [{id, token}] to see their status later.
+const WEB_KEY = 'mm.webOrders';
+export const webOrderTokens = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(WEB_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((x) => x && x.id && x.token) : [];
+  } catch {
+    return [];
+  }
+};
+export const saveWebOrder = (id, token) => {
+  try {
+    const list = [{ id, token }, ...webOrderTokens().filter((x) => x.id !== id)].slice(0, 20);
+    localStorage.setItem(WEB_KEY, JSON.stringify(list));
+  } catch {
+    /* ignore */
+  }
+};
+
 export const api = {
   menu: () => req('/api/menu'),
   myOrders: () => req('/api/order'),
+  webOrders: () => {
+    const list = webOrderTokens();
+    if (!list.length) return Promise.resolve({ orders: [] });
+    return req('/api/order?web=' + encodeURIComponent(list.map((x) => `${x.id}:${x.token}`).join(',')));
+  },
   placeOrder: (body) => req('/api/order', { method: 'POST', body }),
+  myPhone: () => req('/api/order?phone=1'),
+  verifyPhone: (response) => req('/api/order', { method: 'POST', body: { action: 'verifyPhone', response } }),
   role: () => req('/api/admin'),
   login: (password) => req('/api/admin', { method: 'POST', body: { action: 'login', password } }),
   admin: (action, payload = {}) => req('/api/admin', { method: 'POST', body: { action, ...payload } }),

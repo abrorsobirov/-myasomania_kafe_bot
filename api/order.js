@@ -9,30 +9,116 @@ import {
   listOrders,
   userFromReq,
   updateOrder,
+  getOrder,
+  getVerifiedPhone,
+  setVerifiedPhone,
 } from '../lib/data.js';
+import { verifyContactResponse } from '../lib/telegram.js';
 import { notifyNewOrder, notifyCustomer } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
+import { updateJSON } from '../lib/store.js';
+import crypto from 'node:crypto';
 
 const LANGS = ['ru', 'uz', 'en'];
 const clean = (s, max = 300) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function publicOrder(o) {
-  const { messages, user, ...rest } = o;
+  const { messages, user, webToken, ip, ...rest } = o;
   return rest;
+}
+
+/** Russian mobile/landline number typed on the website → +7XXXXXXXXXX, or '' if it does not look real. */
+export function webPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = d.slice(1);
+  if (d.length !== 10 || !/^[3-9]/.test(d)) return '';
+  if (/^(\d)\1{9}$/.test(d) || d === '9123456789' || d === '9999999999') return '';
+  return '+7' + d;
+}
+
+const WEB_LIMIT_IP = 3; // website orders per hour from one internet address
+const WEB_LIMIT_PHONE = 3; // … and per phone number
+const hashKey = (s) => crypto.createHash('sha256').update(String(process.env.DATA_PREFIX || 'mm') + '|' + s).digest('hex').slice(0, 20);
+function clientIp(req) {
+  return String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '')
+    .split(',')[0]
+    .trim();
+}
+
+/** Spam protection for website orders: counts recent orders per IP and per phone (stored in data/web-rate.json). */
+async function webRateOk(ip, phone) {
+  const now = Date.now();
+  const kIp = 'ip:' + hashKey(ip);
+  const kPh = 'ph:' + hashKey(phone);
+  const { result } = await updateJSON('data/web-rate.json', {}, (m) => {
+    for (const k of Object.keys(m)) {
+      m[k] = (m[k] || []).filter((t) => now - t < 3600000);
+      if (!m[k].length) delete m[k];
+    }
+    if ((m[kIp]?.length || 0) >= WEB_LIMIT_IP || (m[kPh]?.length || 0) >= WEB_LIMIT_PHONE) return false;
+    (m[kIp] ||= []).push(now);
+    (m[kPh] ||= []).push(now);
+    return true;
+  });
+  return result;
+}
+
+/** "12:abcd,13:efgh" → orders whose secret token matches (website customers keep them in the browser). */
+async function webOrders(query) {
+  const pairs = String(query || '')
+    .split(',')
+    .slice(0, 20)
+    .map((p) => p.split(':'))
+    .filter(([id, t]) => /^\d{1,9}$/.test(id) && /^[a-f0-9]{16,64}$/.test(t || ''));
+  const out = [];
+  for (const [id, t] of pairs) {
+    const o = await getOrder(Number(id));
+    if (o && o.webToken && o.webToken.length === t.length && crypto.timingSafeEqual(Buffer.from(o.webToken), Buffer.from(t))) out.push(o);
+  }
+  return out.sort((a, b) => b.id - a.id);
 }
 
 export default handle(async (req, res) => {
   const user = userFromReq(req);
-  if (!user) return send(res, 401, { error: 'auth' });
+  const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams);
+
+  if (!user) {
+    // Website (no Telegram): read own orders by token, or place a new order below.
+    if (req.method === 'GET') {
+      if (q.web == null) return send(res, 401, { error: 'auth' });
+      const orders = await webOrders(q.web);
+      return send(res, 200, { orders: orders.map(publicOrder) }, { 'Cache-Control': 'no-store' });
+    }
+  }
 
   if (req.method === 'GET') {
+    if (req.query?.phone != null || /[?&]phone\b/.test(req.url || '')) {
+      return send(res, 200, { phone: await getVerifiedPhone(user.id) }, { 'Cache-Control': 'no-store' });
+    }
     const orders = await listOrders({ userId: user.id, limit: 30 });
     return send(res, 200, { orders: orders.map(publicOrder) }, { 'Cache-Control': 'no-store' });
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'method' });
 
   const body = await readBody(req);
+  const web = !user;
+  if (web && body.action) return send(res, 401, { error: 'auth' });
+
+  // Phone confirmation: the signed contact from Telegram.WebApp.requestContact.
+  if (body.action === 'verifyPhone') {
+    const c = verifyContactResponse(body.response);
+    if (!c || c.userId !== Number(user.id)) {
+      // Telegram also sends the contact to the bot, which stores it (see api/bot.js) — the app re-checks.
+      return send(res, 200, { phone: await getVerifiedPhone(user.id) });
+    }
+    return send(res, 200, { phone: await setVerifiedPhone(user.id, c.phone) });
+  }
   const [menu, settings] = await Promise.all([getMenu(), getSettings()]);
+  if (web) {
+    if (settings.webOrders === false) return send(res, 401, { error: 'auth' });
+    // Honeypot: a hidden field that people never fill, and a form sent in under 4 seconds — both mean a bot.
+    if (body.website || (Number(body.formMs) || 0) < 4000) return send(res, 400, { error: 'spam' });
+  }
 
   if (!isOpenNow(settings)) return send(res, 400, { error: 'closed' });
 
@@ -55,6 +141,7 @@ export default handle(async (req, res) => {
       id: it.id,
       name: it.name.ru || Object.values(it.name)[0],
       nameLocal: it.name[lang] || it.name.ru,
+      nameUz: it.name.uz || '',
       unit: it.unit,
       qty,
       price: it.price,
@@ -67,7 +154,20 @@ export default handle(async (req, res) => {
   if (settings.minOrder && subtotal < settings.minOrder) return send(res, 400, { error: 'min_order', minOrder: settings.minOrder });
 
   const name = clean(body.name, 80);
-  const phone = clean(body.phone, 40);
+  let phone = clean(body.phone, 40);
+  let phoneVerified = false;
+  if (web) {
+    phone = webPhone(phone);
+    if (!phone) return send(res, 400, { error: 'phone_format' });
+  } else if (settings.requirePhone !== false) {
+    // Only a phone confirmed through Telegram is accepted (protection from fake orders).
+    phone = await getVerifiedPhone(user.id);
+    if (!phone) return send(res, 400, { error: 'phone_unverified' });
+    phoneVerified = true;
+  } else {
+    const v = await getVerifiedPhone(user.id);
+    phoneVerified = Boolean(v) && v.replace(/\D/g, '').slice(-10) === phone.replace(/\D/g, '').slice(-10);
+  }
   if (!name || phone.replace(/\D/g, '').length < 10) return send(res, 400, { error: 'contact' });
 
   let address = '';
@@ -95,13 +195,18 @@ export default handle(async (req, res) => {
     if (settings.freeDeliveryFrom && subtotal >= settings.freeDeliveryFrom) deliveryFee = 0;
   }
 
+  if (web && !(await webRateOk(clientIp(req), phone))) return send(res, 429, { error: 'too_many' });
+
   const id = await nextOrderNumber();
   const order = {
     id,
     createdAt: new Date().toISOString(),
     status: 'new',
-    user: { id: user.id, name: [user.first_name, user.last_name].filter(Boolean).join(' '), username: user.username || '', lang },
-    customer: { name, phone },
+    source: web ? 'web' : 'telegram',
+    lang,
+    user: web ? null : { id: user.id, name: [user.first_name, user.last_name].filter(Boolean).join(' '), username: user.username || '', lang },
+    customer: { name, phone, phoneVerified },
+    ...(web ? { webToken: crypto.randomBytes(16).toString('hex') } : {}),
     type,
     address,
     location,
@@ -120,7 +225,7 @@ export default handle(async (req, res) => {
     history: [{ status: 'new', at: new Date().toISOString() }],
   };
   await saveOrder(order);
-  await linkUserOrder(user.id, id);
+  if (!web) await linkUserOrder(user.id, id);
 
   const { messages } = await notifyNewOrder(order);
   if (messages.length) {
@@ -130,5 +235,5 @@ export default handle(async (req, res) => {
   }
   await notifyCustomer(order, 'created', settings);
 
-  send(res, 200, { order: publicOrder(order) });
+  send(res, 200, { order: publicOrder(order), ...(web ? { webToken: order.webToken } : {}) });
 });

@@ -27,14 +27,9 @@ export default function OrdersPage() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!inTelegram) {
-      setOrders([]);
-      return;
-    }
     let alive = true;
     const load = () =>
-      api
-        .myOrders()
+      (inTelegram ? api.myOrders() : api.webOrders())
         .then((r) => alive && setOrders(r.orders))
         .catch(() => alive && setError(true));
     load();
@@ -67,7 +62,7 @@ export default function OrdersPage() {
         <EmptyState
           icon={<Icon.receipt size={40} stroke={1.4} />}
           title={t('noOrders')}
-          hint={!inTelegram ? t('openInTelegram') : null}
+          hint={null}
           action={
             <button className="btn btn--primary" onClick={() => reset('menu')}>
               {t('toMenu')}

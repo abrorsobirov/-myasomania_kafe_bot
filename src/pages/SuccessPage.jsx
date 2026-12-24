@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../state.jsx';
 import { rub } from '../i18n.js';
 import { Icon } from '../components/Icons.jsx';
-import { copyText, haptic, openLink } from '../tg.js';
+import { copyText, haptic, openLink, inTelegram } from '../tg.js';
 
 function CopyRow({ label, value, copyValue }) {
   const { t } = useApp();
@@ -46,7 +46,7 @@ export default function SuccessPage() {
         </div>
         <h1>{t('thanks')}</h1>
         <div className="success__no">{t('orderNo', { n: order.id })}</div>
-        <p className="muted">{t('thanksHint')}</p>
+        <p className="muted">{t(inTelegram ? 'thanksHint' : 'thanksHintWeb')}</p>
       </div>
 
       {order.payment === 'sbp' && (

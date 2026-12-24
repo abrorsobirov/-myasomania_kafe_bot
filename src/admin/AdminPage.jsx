@@ -734,6 +734,10 @@ function SettingsTab({ at, settings, setSettings }) {
       <section className="card-section">
         <h3>{at('sOrders')}</h3>
         <Toggle k="acceptOrders" label={at('acceptOrders')} />
+        <Toggle k="requirePhone" label={at('requirePhone')} />
+        <p className="muted" style={{ margin: '-4px 0 10px', fontSize: 12.5 }}>{at('requirePhoneHint')}</p>
+        <Toggle k="webOrders" label={at('webOrders')} />
+        <p className="muted" style={{ margin: '-4px 0 10px', fontSize: 12.5 }}>{at('webOrdersHint')}</p>
         <Toggle k="dailyReport" label={at('dailyReport')} />
         <p className="muted" style={{ margin: '-4px 0 10px', fontSize: 12.5 }}>{at('dailyReportHint')}</p>
         <div className="row2">
@@ -901,7 +905,7 @@ function CodesEditor({ at, codes, onSaved }) {
   );
 }
 
-function StaffTab({ at, staff, setStaff, codes: codes0, me, notify, setNotify }) {
+function StaffTab({ at, staff, setStaff, codes: codes0, me, notify, setNotify, staffLang, setStaffLang }) {
   const [codes, setCodes] = useState(codes0);
   const remove = async (x) => {
     if (!(await confirmBox(at('confirmDelete', { n: x.name })))) return;
@@ -919,7 +923,9 @@ function StaffTab({ at, staff, setStaff, codes: codes0, me, notify, setNotify })
           </span>
           <div>
             <b>{x.name}</b>
-            <small>{x.username ? '@' + x.username : x.id}</small>
+            <small>
+              {x.username ? '@' + x.username : x.id} · {x.lang === 'uz' ? "O'zbekcha" : 'Русский'}
+            </small>
           </div>
           {x.id === me ? (
             <span className="muted">({at('you')})</span>
@@ -946,6 +952,24 @@ function StaffTab({ at, staff, setStaff, codes: codes0, me, notify, setNotify })
             }}
           />
         </label>
+        {!!me && (
+        <div className="toggle-row">
+          <span>{at('staffLang')}</span>
+          <Segmented
+            value={staffLang || 'ru'}
+            onChange={async (lang) => {
+              const r = await api.admin('setStaffLang', { lang });
+              if (r.staff) setStaff(r.staff);
+              setStaffLang(r.lang);
+            }}
+            options={[
+              { value: 'ru', label: 'RU' },
+              { value: 'uz', label: 'UZ' },
+            ]}
+          />
+        </div>
+        )}
+        <p className="muted small">{at('staffLangHint')}</p>
       </section>
       <List title={at('admins')} list={staff.admins} />
       <List title={at('cashiers')} list={staff.cashiers} />
@@ -1052,6 +1076,8 @@ export default function AdminPage() {
           me={d.me}
           notify={d.notify}
           setNotify={(notify) => setD((x) => ({ ...x, notify }))}
+          staffLang={d.staffLang}
+          setStaffLang={(staffLang) => setD((x) => ({ ...x, staffLang }))}
         />
       )}
     </div>
