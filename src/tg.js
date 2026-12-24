@@ -79,6 +79,12 @@ export function getLocation() {
   });
 }
 
+/** Opens an external link (bank app / payment page) — via Telegram when inside it. */
+export function openLink(url) {
+  if (WA?.openLink) WA.openLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
 export function openPhone(phone) {
   const href = 'tel:' + String(phone).replace(/[^\d+]/g, '');
   window.location.href = href;

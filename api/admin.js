@@ -253,6 +253,7 @@ export default handle(async (req, res) => {
           else if (typeof def === 'number') s[k] = Math.max(0, Number(v) || 0);
           else if (k === 'cafeLat' || k === 'cafeLng') s[k] = v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v);
           else if (k === 'heroVideo') s[k] = mediaRef(v) || '';
+          else if (k === 'sbpLink') s[k] = /^https:\/\/[^\s<>"]+$/i.test(String(v || '').trim()) ? String(v).trim().slice(0, 500) : '';
           else if (k === 'workFrom' || k === 'workTo') s[k] = /^\d{1,2}:\d{2}$/.test(String(v)) ? String(v).padStart(5, '0') : s[k];
           else s[k] = str(v, 300);
         }

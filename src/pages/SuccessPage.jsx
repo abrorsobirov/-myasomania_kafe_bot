@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../state.jsx';
 import { rub } from '../i18n.js';
 import { Icon } from '../components/Icons.jsx';
-import { copyText, haptic } from '../tg.js';
+import { copyText, haptic, openLink } from '../tg.js';
 
 function CopyRow({ label, value, copyValue }) {
   const { t } = useApp();
@@ -59,6 +59,11 @@ export default function SuccessPage() {
           <CopyRow label={t('phone')} value={s.sbpPhone} copyValue={s.sbpPhone.replace(/[^\d+]/g, '')} />
           {s.sbpBank && <CopyRow label={t('bank')} value={s.sbpBank} />}
           {s.sbpName && <CopyRow label={t('recipient')} value={s.sbpName} />}
+          {/^https:\/\//i.test(s.sbpLink || '') && (
+            <button className="btn btn--primary btn--block sbp-pay" onClick={() => openLink(s.sbpLink)}>
+              💳 {t('payNow')}
+            </button>
+          )}
         </section>
       )}
 

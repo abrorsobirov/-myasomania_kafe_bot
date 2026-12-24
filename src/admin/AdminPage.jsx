@@ -828,6 +828,9 @@ function SettingsTab({ at, settings, setSettings }) {
             <input value={f.sbpName} onChange={(e) => set('sbpName', e.target.value)} placeholder="Иван И." />
           </Field>
         </div>
+        <Field label={at('sbpLink')} hint={at('sbpLinkHint')}>
+          <input value={f.sbpLink || ''} onChange={(e) => set('sbpLink', e.target.value)} placeholder="https://qr.nspk.ru/…" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+        </Field>
       </section>
 
       <div className="bottom-bar">

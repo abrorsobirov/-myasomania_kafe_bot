@@ -128,7 +128,7 @@ export default handle(async (req, res) => {
       o.messages = messages;
     }).catch((e) => console.warn('save messages', e));
   }
-  await notifyCustomer(order, 'created');
+  await notifyCustomer(order, 'created', settings);
 
   send(res, 200, { order: publicOrder(order) });
 });
