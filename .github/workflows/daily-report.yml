@@ -1,0 +1,14 @@
+# Sends the admins' daily report soon after closing time.
+# The site decides whether a report is due (it follows the working hours set in the admin panel)
+# and sends each day's report only once, so calling it often is harmless.
+name: Daily report
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 60 https://myasomania-mini-app.vercel.app/api/report

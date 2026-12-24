@@ -96,7 +96,33 @@ function WeighSheet({ order, at, onClose, onSaved }) {
   );
 }
 
-function OrdersTab({ at }) {
+// Today's report (or the last business day's) as the bot sends it to admins.
+function ReportSheet({ at, open, onClose }) {
+  const [text, setText] = useState(null);
+  useEffect(() => {
+    if (!open) return;
+    setText(null);
+    api.admin('report').then((r) => setText(r.text)).catch(() => setText(at('reportError')));
+  }, [open, at]);
+  // The text is built on the server with every customer value HTML-escaped; only <b>/<i> tags remain.
+  return (
+    <Sheet open={open} onClose={onClose}>
+      <div className="report-sheet">
+        {text == null ? (
+          <div className="center-pad">
+            <Spinner />
+          </div>
+        ) : (
+          <div className="report-text" dangerouslySetInnerHTML={{ __html: text }} />
+        )}
+        <p className="muted" style={{ fontSize: 12.5, marginTop: 14 }}>{at('reportHint')}</p>
+      </div>
+    </Sheet>
+  );
+}
+
+function OrdersTab({ at, isAdmin }) {
+  const [reportOpen, setReportOpen] = useState(false);
   const { lang } = useApp();
   const [orders, setOrders] = useState(null);
   const [filter, setFilter] = useState('active');
@@ -139,6 +165,12 @@ function OrdersTab({ at }) {
 
   return (
     <div className="admin-orders">
+      {isAdmin && (
+        <button type="button" className="btn btn--ghost btn--sm report-btn" onClick={() => setReportOpen(true)}>
+          📊 {at('reportBtn')}
+        </button>
+      )}
+      <ReportSheet at={at} open={reportOpen} onClose={() => setReportOpen(false)} />
       <Segmented
         value={filter}
         onChange={setFilter}
@@ -702,6 +734,8 @@ function SettingsTab({ at, settings, setSettings }) {
       <section className="card-section">
         <h3>{at('sOrders')}</h3>
         <Toggle k="acceptOrders" label={at('acceptOrders')} />
+        <Toggle k="dailyReport" label={at('dailyReport')} />
+        <p className="muted" style={{ margin: '-4px 0 10px', fontSize: 12.5 }}>{at('dailyReportHint')}</p>
         <div className="row2">
           <Field label={`${at('workHours')}: ${at('from')}`}>
             <input type="time" value={f.workFrom} onChange={(e) => set('workFrom', e.target.value)} />
@@ -1003,7 +1037,7 @@ export default function AdminPage() {
       <div className="admin-tabs">
         <Segmented value={tab} onChange={setTab} options={tabs} />
       </div>
-      {tab === 'orders' && <OrdersTab at={at} />}
+      {tab === 'orders' && <OrdersTab at={at} isAdmin={isAdmin} />}
       {tab === 'menu' && <MenuTab at={at} menu={d.menu} setMenu={setMenu} />}
       {tab === 'settings' && isAdmin && <SettingsTab at={at} settings={d.settings} setSettings={(settings) => setD((x) => ({ ...x, settings }))} />}
       {tab === 'staff' && isAdmin && (

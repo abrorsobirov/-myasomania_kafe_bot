@@ -19,6 +19,7 @@ import { saveImage } from '../lib/store.js';
 import { setOrderStatus, notifyAdjusted, refreshStaffMessages } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
 import { passwordRole, makeSession, sessionRole } from '../lib/session.js';
+import { currentReport } from '../lib/report.js';
 
 const LANGS = ['ru', 'uz', 'en'];
 const UNITS = ['g100', 'pc', 'portion', 'l', 'order'];
@@ -257,6 +258,10 @@ export default handle(async (req, res) => {
         }
       });
       return send(res, 200, { settings: data });
+    }
+    case 'report': {
+      if (adminOnly()) return;
+      return send(res, 200, { text: await currentReport() });
     }
     case 'setCodes': {
       if (adminOnly()) return;

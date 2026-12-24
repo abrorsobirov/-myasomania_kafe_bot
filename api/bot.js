@@ -2,6 +2,7 @@
 import { tg, webhookSecret, escapeHtml } from '../lib/telegram.js';
 import { getStaff, updateStaff, roleOf, getOrder, getCodes, setCodes } from '../lib/data.js';
 import { setOrderStatus, STATUS_RU } from '../lib/orders.js';
+import { currentReport } from '../lib/report.js';
 import { readBody } from '../lib/http.js';
 
 
@@ -65,6 +66,12 @@ async function onMessage(msg) {
         : '✅ Вы — <b>кассир</b>.\n\nНовые заказы будут приходить сюда. Откройте меню кнопкой ниже — внизу появится раздел «Управление».',
       { reply_markup: { inline_keyboard: [[{ text: '⚙️ Открыть', web_app: { url: appUrl() } }]] } }
     );
+  }
+
+  if (cmd === '/hisobot' || cmd === '/otchet' || cmd === '/report') {
+    if (roleOf(await getStaff(), from.id) !== 'admin') return reply(chat.id, '⛔️ Отчёт доступен только администратору.');
+    if (!isPrivate) return reply(chat.id, 'Эту команду нужно отправить боту в личные сообщения.');
+    return reply(chat.id, await currentReport());
   }
 
   // Change login codes (admins only): /kod  ·  /kod admin NEW  ·  /kod kassir NEW

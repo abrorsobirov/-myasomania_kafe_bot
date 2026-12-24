@@ -1981,3 +1981,9 @@ h3 {
 .login .field {
   width: 100%;
 }
+
+.report-btn { width: 100%; margin-bottom: 12px; justify-content: center; }
+.report-sheet { padding: 4px 2px 8px; }
+.report-text { white-space: pre-wrap; font-size: 14.5px; line-height: 1.55; }
+.report-text b { color: var(--gold); font-weight: 700; }
+.report-text i { color: var(--muted); font-style: normal; }
