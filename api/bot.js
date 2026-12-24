@@ -1,11 +1,9 @@
 // Telegram webhook: /start, staff registration (/admin, /kassir, /orders) and order buttons.
-import { tg, webhookSecret } from '../lib/telegram.js';
-import { getStaff, updateStaff, roleOf, getOrder } from '../lib/data.js';
+import { tg, webhookSecret, escapeHtml } from '../lib/telegram.js';
+import { getStaff, updateStaff, roleOf, getOrder, getCodes, setCodes } from '../lib/data.js';
 import { setOrderStatus, STATUS_RU } from '../lib/orders.js';
 import { readBody } from '../lib/http.js';
 
-const ADMIN_CODE = process.env.ADMIN_CODE || '';
-const CASHIER_CODE = process.env.CASHIER_CODE || '';
 
 function appUrl() {
   const host = process.env.APP_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || '';
@@ -51,7 +49,8 @@ async function onMessage(msg) {
   if (cmd === '/admin' || cmd === '/kassir' || cmd === '/cashier') {
     if (!isPrivate) return reply(chat.id, 'Эту команду нужно отправить боту в личные сообщения.');
     const wantAdmin = cmd === '/admin';
-    const code = wantAdmin ? ADMIN_CODE : CASHIER_CODE;
+    const codes = await getCodes();
+    const code = wantAdmin ? codes.admin : codes.cashier;
     if (!code || arg !== code) return reply(chat.id, '⛔️ Неверный код.');
     await updateStaff((s) => {
       s.admins = s.admins.filter((x) => x.id !== from.id);
@@ -68,9 +67,41 @@ async function onMessage(msg) {
     );
   }
 
+  // Change login codes (admins only): /kod  ·  /kod admin NEW  ·  /kod kassir NEW
+  if (cmd === '/kod' || cmd === '/code' || cmd === '/codes') {
+    if (!isPrivate) return reply(chat.id, 'Эту команду нужно отправить боту в личные сообщения.');
+    if (roleOf(await getStaff(), from.id) !== 'admin') return reply(chat.id, '⛔️ Только администратор может менять коды.');
+    const [who, ...rest] = arg.split(/\s+/).filter(Boolean);
+    const value = rest.join(' ');
+    const key = /^(admin|админ)$/i.test(who || '') ? 'admin' : /^(kassir|кассир|cashier|kassa|касса)$/i.test(who || '') ? 'cashier' : null;
+    if (!key || !value) {
+      const c = await getCodes();
+      return reply(
+        chat.id,
+        '🔑 <b>Коды входа</b>\n\n' +
+          `Админ: <code>${escapeHtml(c.admin)}</code>\nКассир: <code>${escapeHtml(c.cashier)}</code>\n\n` +
+          'Сменить код:\n<code>/kod admin НОВЫЙ_КОД</code>\n<code>/kod kassir НОВЫЙ_КОД</code>\n\n' +
+          'Код: от 6 символов, без пробелов. Уже добавленные сотрудники остаются — лишних удалите в «Управление → Сотрудники».'
+      );
+    }
+    tg('deleteMessage', { chat_id: chat.id, message_id: msg.message_id }); // hide the new code from the chat
+    try {
+      const c = await setCodes({ [key]: value });
+      return reply(
+        chat.id,
+        `✅ Код ${key === 'admin' ? 'администратора' : 'кассира'} изменён.\n\n` +
+          `Админ: <code>${escapeHtml(c.admin)}</code>\nКассир: <code>${escapeHtml(c.cashier)}</code>\n\n` +
+          'Старый код больше не работает (вход на сайте по старому коду тоже закрыт).'
+      );
+    } catch (e) {
+      return reply(chat.id, e.message === 'same_code' ? '⛔️ Коды админа и кассира должны отличаться.' : '⛔️ Код должен быть от 6 до 40 символов, без пробелов.');
+    }
+  }
+
   if (cmd === '/orders' || cmd === '/zakazy') {
     if (isPrivate) return reply(chat.id, 'Добавьте бота в группу сотрудников и отправьте эту команду там: <code>/orders КОД_АДМИНА</code>');
-    if (!ADMIN_CODE || arg !== ADMIN_CODE) return reply(chat.id, '⛔️ Неверный код.');
+    const { admin: adminCode } = await getCodes();
+    if (!adminCode || arg !== adminCode) return reply(chat.id, '⛔️ Неверный код.');
     await updateStaff((s) => {
       s.groups = s.groups.filter((g) => g.id !== chat.id);
       s.groups.push({ id: chat.id, name: chat.title || 'Группа' });

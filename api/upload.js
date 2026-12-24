@@ -1,7 +1,7 @@
 // Direct (client) upload of videos to Vercel Blob for staff. Files go straight
 // from the phone to the Blob store, so large videos do not pass through this function.
 import { handleUpload } from '@vercel/blob/client';
-import { getStaff, roleOf, userFromReq } from '../lib/data.js';
+import { getStaff, roleOf, userFromReq, getCodes } from '../lib/data.js';
 import { readBody, send } from '../lib/http.js';
 import { sessionRole } from '../lib/session.js';
 
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       request: req,
       onBeforeGenerateToken: async (pathname) => {
         const user = userFromReq(req);
-        const role = roleOf(await getStaff(), user?.id) || sessionRole(req);
+        const role = roleOf(await getStaff(), user?.id) || sessionRole(req, await getCodes());
         if (!role) throw new Error('forbidden');
         if (!/^media\//.test(pathname)) throw new Error('bad path');
         return {

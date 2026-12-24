@@ -11,6 +11,8 @@ import {
   userFromReq,
   listOrders,
   getOrder,
+  getCodes,
+  setCodes,
 } from '../lib/data.js';
 import { DEFAULT_SETTINGS } from '../lib/menu-default.js';
 import { saveImage } from '../lib/store.js';
@@ -37,14 +39,16 @@ const mediaRef = (v) =>
 export default handle(async (req, res) => {
   const body = req.method === 'POST' ? await readBody(req) : {};
   if (body.action === 'login') {
-    const r = passwordRole(body.password);
+    const codes = await getCodes();
+    const r = passwordRole(body.password, codes);
     if (!r) {
       await new Promise((ok) => setTimeout(ok, 600));
       return send(res, 401, { error: 'bad_password' });
     }
-    return send(res, 200, { role: r, session: makeSession(r) });
+    return send(res, 200, { role: r, session: makeSession(r, codes) });
   }
-  const webRole = sessionRole(req);
+  const codes = await getCodes();
+  const webRole = sessionRole(req, codes);
   const user = userFromReq(req) || (webRole ? { id: 0, first_name: webRole === 'admin' ? 'Админ (сайт)' : 'Кассир (сайт)' } : null);
   if (!user) return send(res, 401, { error: 'auth' });
   const staff = await getStaff();
@@ -75,7 +79,7 @@ export default handle(async (req, res) => {
         menu,
         settings,
         staff: isAdmin ? staff : null,
-        codes: isAdmin ? { admin: process.env.ADMIN_CODE || '', cashier: process.env.CASHIER_CODE || '' } : null,
+        codes: isAdmin ? codes : null,
         notify: [...staff.admins, ...staff.cashiers].find((x) => x.id === Number(user.id))?.notify !== false,
       });
     }
@@ -253,6 +257,18 @@ export default handle(async (req, res) => {
         }
       });
       return send(res, 200, { settings: data });
+    }
+    case 'setCodes': {
+      if (adminOnly()) return;
+      let next;
+      try {
+        next = await setCodes({ admin: body.admin, cashier: body.cashier });
+      } catch (e) {
+        return send(res, 400, { error: e.message === 'same_code' ? 'same_code' : 'bad_code' });
+      }
+      // A browser admin's own session was signed with the old admin code: give a fresh one.
+      const session = !userFromReq(req) && webRole === 'admin' ? makeSession('admin', next) : null;
+      return send(res, 200, { codes: next, session });
     }
     case 'removeStaff': {
       if (adminOnly()) return;

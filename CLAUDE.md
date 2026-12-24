@@ -24,8 +24,8 @@ Check the build log for `[telegram] bot connected to …`.
 | Name | What |
 |---|---|
 | `BOT_TOKEN` | token from @BotFather |
-| `ADMIN_CODE` | secret code for `/admin <code>` in the bot |
-| `CASHIER_CODE` | secret code for `/kassir <code>` in the bot |
+| `ADMIN_CODE` | starting code for `/admin <code>` in the bot (once the admin changes codes in the panel or with `/kod`, the stored `data/codes.json` wins) |
+| `CASHIER_CODE` | starting code for `/kassir <code>` (same rule as above) |
 | `DATA_PREFIX` | long random secret folder name for data files in the public Blob store — never change it after launch (data would "disappear") |
 | `BLOB_READ_WRITE_TOKEN` | added automatically when the Blob store is connected |
 

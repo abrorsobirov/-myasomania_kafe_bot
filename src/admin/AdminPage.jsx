@@ -825,7 +825,47 @@ function Code({ text }) {
   );
 }
 
-function StaffTab({ at, staff, setStaff, codes, me, notify, setNotify }) {
+// Admin-only: change the admin and cashier login codes (bot commands and website login).
+function CodesEditor({ at, codes, onSaved }) {
+  const [f, setF] = useState({ admin: codes.admin, cashier: codes.cashier });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const changed = f.admin !== codes.admin || f.cashier !== codes.cashier;
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api.admin('setCodes', { admin: f.admin.trim(), cashier: f.cashier.trim() });
+      if (r.session) setSession(r.session);
+      onSaved(r.codes);
+      setF({ admin: r.codes.admin, cashier: r.codes.cashier });
+      setMsg({ ok: true, text: at('codesSaved') });
+    } catch (e) {
+      setMsg({ ok: false, text: at(e.code === 'same_code' ? 'codesSame' : 'codesBad') });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card-section">
+      <h3>{at('codesTitle')}</h3>
+      <p className="muted" style={{ margin: '0 0 10px', fontSize: 13 }}>{at('codesHint')}</p>
+      <Field label={at('codeAdmin')}>
+        <input value={f.admin} onChange={(e) => setF({ ...f, admin: e.target.value })} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+      </Field>
+      <Field label={at('codeCashier')}>
+        <input value={f.cashier} onChange={(e) => setF({ ...f, cashier: e.target.value })} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+      </Field>
+      {msg && <p style={{ margin: '0 0 10px', fontSize: 13, color: msg.ok ? 'var(--green)' : 'var(--danger)' }}>{msg.text}</p>}
+      <button className="btn btn--primary btn--grow" onClick={save} disabled={busy || !changed}>
+        {busy ? <Spinner size={18} /> : at('save')}
+      </button>
+    </section>
+  );
+}
+
+function StaffTab({ at, staff, setStaff, codes: codes0, me, notify, setNotify }) {
+  const [codes, setCodes] = useState(codes0);
   const remove = async (x) => {
     if (!(await confirmBox(at('confirmDelete', { n: x.name })))) return;
     const r = await api.admin('removeStaff', { id: x.id });
@@ -873,6 +913,7 @@ function StaffTab({ at, staff, setStaff, codes, me, notify, setNotify }) {
       <List title={at('admins')} list={staff.admins} />
       <List title={at('cashiers')} list={staff.cashiers} />
       <List title={at('groups')} list={staff.groups} />
+      {codes && <CodesEditor at={at} codes={codes} onSaved={setCodes} />}
       {codes && (
         <section className="card-section howto">
           <h3>{at('howAddCashier')}</h3>
