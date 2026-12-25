@@ -48,6 +48,7 @@ put that id into `.data/data/staff.json` → `admins`.
 
 ## Structure
 - `src/` — React app (Vite). `src/i18n.js` customer texts (ru, uz, en), `src/admin/` staff panel.
+- Cafe website at `/site` (`site/index.html` → `src/site/`, second Vite entry in `vite.config.js`): live menu from `/api/menu`, texts in `src/site/texts.js`. It shares the cart with the app (localStorage `mm.cart`); its cart button opens `/#cart`, and the app jumps to the cart.
 - `api/` — Vercel functions: `menu`, `order`, `admin`, `bot` (Telegram webhook), `img` (local photos), `upload` (video uploads), `report` (daily report trigger).
 - Daily report (`lib/report.js`): sent to admins 10 min after closing time (follows working hours in Settings). Triggered every 30 min (minute 5 and 35; repo is private, keep it within free Actions minutes) by `.github/workflows/daily-report.yml` (GitHub Actions, default branch) plus a daily Vercel Cron backup; each day is sent once (`data/report-state.json`). `/hisobot` in the bot shows today's report.
 - `lib/` — shared server code. `lib/menu-default.js` is the starting menu (used until the first edit in the admin panel).

@@ -40,7 +40,7 @@ function Splash({ error, onRetry, t }) {
 const PAGES = { menu: MenuPage, cart: CartPage, checkout: CheckoutPage, success: SuccessPage, orders: OrdersPage, admin: AdminPage, login: LoginPage };
 
 export default function App() {
-  const { data, setData, setRole, screen, stack, pop, reset, t, toast } = useApp();
+  const { data, setData, setRole, screen, stack, pop, push, reset, t, toast } = useApp();
   const [error, setError] = useState(false);
 
   const load = () => {
@@ -59,6 +59,14 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', refresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Opened from the website's cart button (/#cart): go straight to the cart.
+  useEffect(() => {
+    if (!data || window.location.hash !== '#cart') return;
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    push('cart');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   // Telegram back button follows our screen stack
   useEffect(() => {
