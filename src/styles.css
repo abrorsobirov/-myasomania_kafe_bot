@@ -1993,3 +1993,5 @@ h3 {
   padding: 6px 10px; border-radius: 999px; background: rgba(127, 191, 142, 0.12); border: 1px solid rgba(127, 191, 142, 0.3); }
 
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.dist-far { color: #ff8a7a; font-weight: 600; }

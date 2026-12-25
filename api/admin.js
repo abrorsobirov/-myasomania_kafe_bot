@@ -262,6 +262,18 @@ export default handle(async (req, res) => {
       return send(res, 200, { image: key });
     }
 
+    // Price per km of delivery: admin and cashier.
+    case 'setDeliveryPerKm': {
+      const v = Math.min(100000, Math.max(0, Math.round(Number(body.value) || 0)));
+      let old = 0;
+      const { data } = await updateSettings((s) => {
+        old = Number(s.deliveryPerKm) || 0;
+        s.deliveryPerKm = v;
+      });
+      if (old !== v) await notifyMenuChange([{ kind: 'perKm', from: old, to: v }], actor);
+      return send(res, 200, { settings: await getSettings(), deliveryPerKm: data.deliveryPerKm });
+    }
+
     // ---------- settings & staff (admin only) ----------
     case 'saveSettings': {
       if (adminOnly()) return;
@@ -271,6 +283,7 @@ export default handle(async (req, res) => {
           if (!(k in src)) continue;
           const v = src[k];
           if (Array.isArray(def)) continue; // lists (heroVideos) are not edited here
+          if (k === 'deliveryPerKm') continue; // own action (setDeliveryPerKm), admin and cashier
           if (typeof def === 'boolean') s[k] = Boolean(v);
           else if (typeof def === 'number') s[k] = Math.max(0, Number(v) || 0);
           else if (k === 'cafeLat' || k === 'cafeLng') s[k] = v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v);

@@ -64,6 +64,7 @@ export const api = {
     return req('/api/order?web=' + encodeURIComponent(list.map((x) => `${x.id}:${x.token}`).join(',')));
   },
   placeOrder: (body) => req('/api/order', { method: 'POST', body }),
+  quote: ({ address, location }) => req('/api/order', { method: 'POST', body: { action: 'quote', address, location } }),
   myPhone: () => req('/api/order?phone=1'),
   verifyPhone: (response) => req('/api/order', { method: 'POST', body: { action: 'verifyPhone', response } }),
   role: () => req('/api/admin'),

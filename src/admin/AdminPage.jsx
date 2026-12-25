@@ -209,7 +209,13 @@ function OrdersTab({ at, isAdmin }) {
               <Icon.pin size={16} />
               <span>
                 {o.address}
-                {o.distanceKm != null && <small> · {o.distanceKm.toFixed(1)} км</small>}
+                {o.distanceKm != null && (
+                  <small className={o.deliveryRadiusKm && o.distanceKm > o.deliveryRadiusKm ? 'dist-far' : ''}>
+                    {' · '}
+                    {o.distanceSource === 'address' ? '~' : ''}
+                    {o.distanceKm.toFixed(1)} км{o.deliveryRadiusKm && o.distanceKm > o.deliveryRadiusKm ? ` ⚠️ > ${o.deliveryRadiusKm} км` : ''}
+                  </small>
+                )}
               </span>
               {o.location && (
                 <a className="chip-btn" href={`https://yandex.ru/maps/?pt=${o.location.lng},${o.location.lat}&z=17&l=map`} target="_blank" rel="noreferrer">
@@ -594,7 +600,44 @@ function PriceInput({ item, onSave }) {
   );
 }
 
-function MenuTab({ at, menu, setMenu }) {
+/** Price per km of delivery: admin and cashier can change it (Menu tab). */
+function PerKmCard({ at, settings, setSettings }) {
+  const { showToast } = useApp();
+  const [v, setV] = useState(String(settings?.deliveryPerKm || ''));
+  const [busy, setBusy] = useState(false);
+  const cur = Number(settings?.deliveryPerKm) || 0;
+  const save = async () => {
+    setBusy(true);
+    try {
+      const r = await api.admin('setDeliveryPerKm', { value: Number(v.replace(/\D/g, '')) || 0 });
+      setSettings(r.settings);
+      setV(String(r.settings.deliveryPerKm || ''));
+      haptic.success();
+      showToast(at('saved'));
+    } catch {
+      showToast(at('errorSave'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card-section perkm">
+      <h3>{at('perKmTitle')}</h3>
+      <div className="input-row">
+        <input inputMode="numeric" placeholder="50" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d]/g, ''))} />
+        <span className="muted">₽ / 1 км</span>
+        <button className="btn btn--primary" disabled={busy || (Number(v) || 0) === cur} onClick={save}>
+          {busy ? <Spinner size={16} /> : at('save')}
+        </button>
+      </div>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+        {cur > 0 ? at('perKmOn', { p: cur, ex: cur * 3, flat: settings.deliveryFee || 0 }) : at('perKmOff', { flat: settings.deliveryFee || 0 })}
+      </p>
+    </section>
+  );
+}
+
+function MenuTab({ at, menu, setMenu, settings, setSettings }) {
   const { lang, showToast, t } = useApp();
   const [editing, setEditing] = useState(null);
   const [editCat, setEditCat] = useState(null);
@@ -617,6 +660,7 @@ function MenuTab({ at, menu, setMenu }) {
 
   return (
     <div className="admin-menu">
+      {settings && <PerKmCard at={at} settings={settings} setSettings={setSettings} />}
       {menu.categories.map((c, ci) => {
         const items = menu.items.filter((i) => i.cat === c.id).sort((a, b) => (a.order || 0) - (b.order || 0));
         return (
@@ -773,9 +817,15 @@ function SettingsTab({ at, settings, setSettings }) {
             <input inputMode="decimal" value={f.deliveryRadiusKm} onChange={num('deliveryRadiusKm')} />
           </Field>
         </div>
-        <Field label={at('freeFrom')}>
-          <input inputMode="numeric" value={f.freeDeliveryFrom} onChange={num('freeDeliveryFrom')} />
-        </Field>
+        <div className="row2">
+          <Field label={at('freeFrom', { r: f.deliveryRadiusKm || 0 })}>
+            <input inputMode="numeric" value={f.freeDeliveryFrom} onChange={num('freeDeliveryFrom')} />
+          </Field>
+          <Field label={at('freeFarFrom', { r: f.deliveryRadiusKm || 0 })}>
+            <input inputMode="numeric" value={f.freeDeliveryFarFrom} onChange={num('freeDeliveryFarFrom')} />
+          </Field>
+        </div>
+        <p className="muted" style={{ margin: '-4px 0 10px', fontSize: 12.5 }}>{at('perKmWhere')}</p>
         <Toggle k="pickup" label={at('pickupOn')} />
       </section>
 
@@ -1065,7 +1115,9 @@ export default function AdminPage() {
         <Segmented value={tab} onChange={setTab} options={tabs} />
       </div>
       {tab === 'orders' && <OrdersTab at={at} isAdmin={isAdmin} />}
-      {tab === 'menu' && <MenuTab at={at} menu={d.menu} setMenu={setMenu} />}
+      {tab === 'menu' && (
+        <MenuTab at={at} menu={d.menu} setMenu={setMenu} settings={d.settings} setSettings={(settings) => setD((x) => ({ ...x, settings }))} />
+      )}
       {tab === 'settings' && isAdmin && <SettingsTab at={at} settings={d.settings} setSettings={(settings) => setD((x) => ({ ...x, settings }))} />}
       {tab === 'staff' && isAdmin && (
         <StaffTab

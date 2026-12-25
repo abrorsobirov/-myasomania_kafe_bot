@@ -14,6 +14,8 @@ import {
   setVerifiedPhone,
 } from '../lib/data.js';
 import { verifyContactResponse } from '../lib/telegram.js';
+import { cafePoint, distanceFromAddress } from '../lib/geo.js';
+import { deliveryQuote } from '../lib/delivery-fee.js';
 import { notifyNewOrder, notifyCustomer } from '../lib/orders.js';
 import { handle, send, readBody } from '../lib/http.js';
 import { updateJSON } from '../lib/store.js';
@@ -78,6 +80,25 @@ async function webOrders(query) {
   return out.sort((a, b) => b.id - a.id);
 }
 
+function validPoint(p) {
+  const lat = Number(p?.lat);
+  const lng = Number(p?.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng) ? { lat, lng } : null;
+}
+
+/** Straight-line distance from the cafe: from the shared location, else from the typed address. */
+async function findDistance(settings, address, rawPoint) {
+  const point = validPoint(rawPoint);
+  if (point) {
+    const cafe = await cafePoint(settings).catch(() => null);
+    if (cafe) return { km: distanceKm(cafe, point), source: 'gps', exact: true, location: point };
+  }
+  if (!address) return null;
+  const g = await distanceFromAddress(address, settings).catch(() => null);
+  if (!g) return null;
+  return { km: g.km, source: 'address', exact: g.exact, location: point || { lat: g.lat, lng: g.lng, approx: true } };
+}
+
 export default handle(async (req, res) => {
   const user = userFromReq(req);
   const q = req.query || Object.fromEntries(new URL(req.url || '/', 'http://x').searchParams);
@@ -102,6 +123,13 @@ export default handle(async (req, res) => {
 
   const body = await readBody(req);
   const web = !user;
+
+  // Distance for the checkout screen (the app shows the delivery price before the order).
+  if (body.action === 'quote') {
+    const settings = await getSettings();
+    const d = await findDistance(settings, clean(body.address, 400), body.location);
+    return send(res, 200, d ? { km: d.km, source: d.source, exact: d.exact } : { km: null });
+  }
   if (web && body.action) return send(res, 401, { error: 'auth' });
 
   // Phone confirmation: the signed contact from Telegram.WebApp.requestContact.
@@ -173,27 +201,22 @@ export default handle(async (req, res) => {
   let address = '';
   let location = null;
   let dist = null;
+  let distSource = null; // 'gps' (customer shared location) | 'address' (found from the typed address)
+  let distExact = false;
   if (type === 'delivery') {
     address = clean(body.address, 400);
     if (!address) return send(res, 400, { error: 'address' });
-    const lat = Number(body.location?.lat);
-    const lng = Number(body.location?.lng);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-      location = { lat, lng };
-      if (settings.cafeLat != null && settings.cafeLng != null) {
-        dist = distanceKm({ lat: settings.cafeLat, lng: settings.cafeLng }, location);
-        if (settings.deliveryRadiusKm && dist > settings.deliveryRadiusKm + 0.3) {
-          return send(res, 400, { error: 'too_far', distanceKm: dist, radius: settings.deliveryRadiusKm });
-        }
-      }
-    }
+    const d = await findDistance(settings, address, body.location);
+    if (d) {
+      dist = d.km;
+      distSource = d.source;
+      distExact = d.exact;
+      location = d.location;
+    } else location = validPoint(body.location);
   }
 
-  let deliveryFee = 0;
-  if (type === 'delivery') {
-    deliveryFee = Number(settings.deliveryFee) || 0;
-    if (settings.freeDeliveryFrom && subtotal >= settings.freeDeliveryFrom) deliveryFee = 0;
-  }
+  const quote = type === 'delivery' ? deliveryQuote(settings, subtotal, dist) : null;
+  const deliveryFee = quote ? quote.fee : 0;
 
   if (web && !(await webRateOk(clientIp(req), phone))) return send(res, 429, { error: 'too_many' });
 
@@ -211,6 +234,11 @@ export default handle(async (req, res) => {
     address,
     location,
     distanceKm: dist,
+    distanceSource: distSource,
+    distanceExact: distExact,
+    deliveryRadiusKm: Number(settings.deliveryRadiusKm) || null,
+    deliveryByKm: quote ? quote.byKm : false,
+    deliveryKmUnknown: quote ? quote.unknownKm : false,
     payment,
     comment: clean(body.comment, 500),
     items,

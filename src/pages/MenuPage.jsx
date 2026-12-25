@@ -250,7 +250,7 @@ export default function MenuPage() {
     setTimeout(() => (lockSpy.current = false), 700);
   };
 
-  const fee = settings.deliveryFee ? rub(settings.deliveryFee) : t('deliveryFree');
+  const fee = Number(settings.deliveryPerKm) > 0 ? t('deliveryPerKmChip', { p: rub(settings.deliveryPerKm) }) : settings.deliveryFee ? rub(settings.deliveryFee) : t('deliveryFree');
 
   return (
     <div className="page page--menu">

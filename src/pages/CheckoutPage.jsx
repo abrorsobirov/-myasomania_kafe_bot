@@ -5,6 +5,7 @@ import { Icon } from '../components/Icons.jsx';
 import { Field, Segmented, Spinner } from '../components/ui.jsx';
 import { PageHeader } from './CartPage.jsx';
 import { api, saveWebOrder } from '../api.js';
+import { deliveryQuote } from '../../lib/delivery-fee.js';
 import { haptic, requestPhone, getLocation, inTelegram } from '../tg.js';
 
 function distanceKm(a, b) {
@@ -74,14 +75,37 @@ export default function CheckoutPage() {
     if (!location || s.cafeLat == null || s.cafeLng == null) return null;
     return distanceKm({ lat: s.cafeLat, lng: s.cafeLng }, location);
   }, [location, s]);
-  const tooFar = type === 'delivery' && dist != null && s.deliveryRadiusKm && dist > s.deliveryRadiusKm + 0.3;
+  const tooFar = false; // far orders are allowed: staff decide (the price and free limit differ)
 
-  let fee = 0;
-  if (type === 'delivery') {
-    fee = Number(s.deliveryFee) || 0;
-    if (s.freeDeliveryFrom && cartSum >= s.freeDeliveryFrom) fee = 0;
-  }
+  // Distance from the cafe (by shared location or typed address), worked out by the server.
+  const [quote, setQuote] = useState(null);
+  const [quoting, setQuoting] = useState(false);
+  useEffect(() => {
+    if (type !== 'delivery') return;
+    const addr = (profile.address || '').trim();
+    if (!location && addr.length < 6) {
+      setQuote(null);
+      return;
+    }
+    let alive = true;
+    setQuoting(true);
+    const tm = setTimeout(() => {
+      api
+        .quote({ address: addr, location })
+        .then((r) => alive && setQuote(r.km != null ? r : null))
+        .catch(() => alive && setQuote(null))
+        .finally(() => alive && setQuoting(false));
+    }, 1100);
+    return () => {
+      alive = false;
+      clearTimeout(tm);
+    };
+  }, [type, profile.address, location]);
+  const km = quote?.km ?? null;
+  const dq = deliveryQuote(s, cartSum, km);
+  const fee = type === 'delivery' ? dq.fee : 0;
   const total = cartSum + fee;
+  const kmText = km == null ? '' : (quote?.source === 'address' ? '~' : '') + (km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km));
 
   const askLocation = async () => {
     haptic.tap();
@@ -246,7 +270,22 @@ export default function CheckoutPage() {
             <span>{location ? t('locationSet') : t('sendLocation')}</span>
             {dist != null && <span className="loc-btn__dist">{t('distance', { d: dist.toFixed(1) })}</span>}
           </button>
-          {tooFar && <p className="note note--warn">{t('tooFar', { km: s.deliveryRadiusKm })}</p>}
+          {quoting && !quote && (
+            <p className="note">
+              <Spinner size={14} /> {t('distCalc')}
+            </p>
+          )}
+          {km != null && (
+            <p className="note">
+              <Icon.pin size={16} /> {t('distLine', { km: kmText, fee: fee ? rub(fee) : t('deliveryFree') })}
+              {dq.byKm && fee ? ` (${dq.billedKm} × ${rub(s.deliveryPerKm)})` : ''}
+            </p>
+          )}
+          {dq.far && <p className="note note--warn">{t('farNote', { r: s.deliveryRadiusKm, free: rub(dq.freeFrom || 0) })}</p>}
+          {dq.unknownKm && !quoting && (profile.address || '').trim().length >= 6 && (
+            <p className="note">{t('kmUnknown', { fee: rub(s.deliveryFee || 0) })}</p>
+          )}
+          {!dq.free && dq.freeFrom > 0 && <p className="note">{t('freeFromHint', { sum: rub(dq.freeFrom) })}</p>}
         </section>
       )}
 
