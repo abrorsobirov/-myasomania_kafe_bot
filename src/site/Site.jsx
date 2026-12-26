@@ -5,6 +5,7 @@ import { pick, rub, detectLang } from '../i18n.js';
 import { Emblem } from '../components/Logo.jsx';
 import { Icon } from '../components/Icons.jsx';
 import { S } from './texts.js';
+import Fire from './Fire.jsx';
 
 const BOT = 'https://t.me/myasomania_no1_bot';
 const load = (k, d) => {
@@ -367,6 +368,7 @@ function Hero({ T, lang, items }) {
   const pf = priceFrom(items.filter((it) => it.cat === sl.cat));
   return (
     <section className="s-hero" onMouseEnter={() => (paused.current = true)} onMouseLeave={() => (paused.current = false)}>
+      <Fire />
       <div className="s-wrap s-hero__in">
         <div className="s-hero__text" key={'t' + i}>
           <span className="s-tag">{w.tag}</span>
