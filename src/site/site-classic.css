@@ -33,8 +33,7 @@
 
 /* header */
 .c-head {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
@@ -357,4 +356,12 @@
 
 .c-row__in > img.c-logoimg {
   aspect-ratio: 16 / 9;
+}
+
+/* parallax: the photo stays in place while the page scrolls over it (desktop only; phones ignore it) */
+@media (min-width: 801px) and (hover: hover) {
+  .c-band {
+    background-attachment: fixed;
+    background-size: cover;
+  }
 }
