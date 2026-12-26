@@ -8,6 +8,8 @@ import { S } from './texts.js';
 import Fire from './Fire.jsx';
 
 const BOT = 'https://t.me/myasomania_no1_bot';
+// Colour theme preview: /site/?theme=olov | krem (default: brown-burgundy)
+const THEME = new URLSearchParams(window.location.search).get('theme') || 'bordo';
 const load = (k, d) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -116,7 +118,7 @@ export default function Site() {
   const openApp = (hash = '') => (window.location.href = '/' + hash);
 
   return (
-    <div className="s-page" id="top">
+    <div className="s-page" id="top" data-theme={THEME}>
       <header className="s-head">
         <div className="s-wrap s-head__in">
           <nav className={'s-nav' + (navOpen ? ' is-open' : '')} onClick={() => setNavOpen(false)}>
